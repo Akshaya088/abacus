@@ -18,11 +18,22 @@
     "1",
   ];
 
+  const LEVEL_CONFIG = {
+    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", maxTarget: 25 },
+    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", maxTarget: 100 },
+    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", maxTarget: 100 },
+    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", maxTarget: 9999 },
+    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", maxTarget: 100 },
+    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", maxTarget: 100 },
+  };
+
   // Application State
   const state = {
     rods: new Array(ROD_COUNT).fill(0),
     scale: "counting", // "counting" | "place"
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
+    selectedLevel: 1,
+    levelMaxTarget: null,
     soundEnabled: true,
     score: 0,
     streak: 0,
@@ -39,6 +50,20 @@
   // DOM References
   const dom = {
     cavernCanvas: document.getElementById("cavernCanvas"),
+    mainMenuOverlay: document.getElementById("mainMenuOverlay"),
+    menuPrimaryView: document.getElementById("menuPrimaryView"),
+    levelSelectView: document.getElementById("levelSelectView"),
+    menuSelectedInfo: document.getElementById("menuSelectedInfo"),
+    menuStatusMsg: document.getElementById("menuStatusMsg"),
+    menuPlayBtn: document.getElementById("menuPlayBtn"),
+    menuLevelsBtn: document.getElementById("menuLevelsBtn"),
+    menuInstructionsBtn: document.getElementById("menuInstructionsBtn"),
+    menuSoundBtn: document.getElementById("menuSoundBtn"),
+    menuRestartBtn: document.getElementById("menuRestartBtn"),
+    levelBackBtn: document.getElementById("levelBackBtn"),
+    levelCards: document.querySelectorAll(".level-card"),
+    openMenuBtn: document.getElementById("openMenuBtn"),
+    inGameRestartBtn: document.getElementById("inGameRestartBtn"),
     rodsContainer: document.getElementById("rodsContainer"),
     abacusFrame: document.getElementById("abacusFrame"),
     abacusValue: document.getElementById("abacusValue"),
@@ -427,7 +452,8 @@
 
   function generateTargetChallenge() {
     if (state.scale === "counting") {
-      const maxVal = state.mode === "speed" ? 100 : Math.min(100, 25 + state.streak * 10);
+      const cap = state.levelMaxTarget || 100;
+      const maxVal = state.mode === "speed" ? cap : Math.min(cap, 25 + state.streak * 10);
       let next = randInt(1, maxVal);
       if (next === getAbacusTotal()) {
         next = (next % maxVal) + 1;
@@ -630,6 +656,74 @@
     dom.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
     const icon = dom.soundToggleBtn.querySelector(".sound-icon");
     if (icon) icon.textContent = state.soundEnabled ? "🔊" : "🔇";
+
+    if (dom.menuSoundBtn) {
+      dom.menuSoundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+      dom.menuSoundBtn.textContent = state.soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    }
+    if (state.soundEnabled) playBeadClack(1);
+  }
+
+  function showMenu(showLevels = false) {
+    stopSpeedTimer();
+    dom.mainMenuOverlay.classList.remove("hidden");
+    dom.menuStatusMsg.textContent = "";
+    dom.menuPrimaryView.classList.toggle("hidden", showLevels);
+    dom.levelSelectView.classList.toggle("hidden", !showLevels);
+  }
+
+  function hideMenu() {
+    dom.mainMenuOverlay.classList.add("hidden");
+  }
+
+  function selectLevel(levelId) {
+    const cfg = LEVEL_CONFIG[levelId] || LEVEL_CONFIG[1];
+    state.selectedLevel = levelId;
+    state.levelMaxTarget = cfg.maxTarget;
+    dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
+    dom.levelCards.forEach((card) => {
+      card.classList.toggle("active", Number(card.dataset.level) === levelId);
+    });
+  }
+
+  function launchLevel(levelId) {
+    const cfg = LEVEL_CONFIG[levelId] || LEVEL_CONFIG[1];
+    selectLevel(levelId);
+    hideMenu();
+
+    if (state.scale !== cfg.scale) {
+      state.scale = cfg.scale;
+      dom.scaleCountingBtn.classList.toggle("active", cfg.scale === "counting");
+      dom.scalePlaceBtn.classList.toggle("active", cfg.scale === "place");
+    }
+
+    resetBeads(true);
+    setMode(cfg.mode);
+    playBeadClack(2);
+    addLog(`Started ${cfg.name}.`);
+  }
+
+  function restartExpedition(fromMenu = false) {
+    stopSpeedTimer();
+    state.score = 0;
+    state.streak = 0;
+    state.chamber = 1;
+    state.locked = false;
+    resetBeads(true);
+    updateStatsUI();
+
+    if (dom.expeditionLog) {
+      dom.expeditionLog.innerHTML = "";
+    }
+    addLog("Expedition restarted — entered Chamber 1.");
+    playBeadClack(3);
+
+    if (fromMenu) {
+      dom.menuStatusMsg.textContent = "Expedition reset! Ready to delve.";
+    } else {
+      setMode(state.mode);
+      showFeedback("Expedition restarted from Chamber 1!", "");
+    }
   }
 
   function openHelpModal() {
@@ -642,6 +736,26 @@
 
   // Event Listeners
   function bindEvents() {
+    // Main Menu Buttons
+    dom.menuPlayBtn.addEventListener("click", () => launchLevel(state.selectedLevel));
+    dom.menuLevelsBtn.addEventListener("click", () => showMenu(true));
+    dom.levelBackBtn.addEventListener("click", () => showMenu(false));
+    dom.menuInstructionsBtn.addEventListener("click", openHelpModal);
+    dom.menuSoundBtn.addEventListener("click", toggleSound);
+    dom.menuRestartBtn.addEventListener("click", () => restartExpedition(true));
+
+    dom.levelCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        const lvl = Number(card.dataset.level);
+        dom.menuPrimaryView.classList.remove("hidden");
+        dom.levelSelectView.classList.add("hidden");
+        launchLevel(lvl);
+      });
+    });
+
+    // In-Game Topbar & Controls
+    dom.openMenuBtn.addEventListener("click", () => showMenu(false));
+    dom.inGameRestartBtn.addEventListener("click", () => restartExpedition(false));
     dom.scaleCountingBtn.addEventListener("click", () => setScale("counting"));
     dom.scalePlaceBtn.addEventListener("click", () => setScale("place"));
     dom.soundToggleBtn.addEventListener("click", toggleSound);
@@ -653,7 +767,10 @@
     });
 
     dom.modeTabs.forEach((tab) => {
-      tab.addEventListener("click", () => setMode(tab.dataset.mode));
+      tab.addEventListener("click", () => {
+        state.levelMaxTarget = null;
+        setMode(tab.dataset.mode);
+      });
     });
 
     dom.resetAbacusBtn.addEventListener("click", () => {
@@ -698,7 +815,9 @@
     renderAbacus();
     updateStatsUI();
     bindEvents();
+    selectLevel(1);
     setMode("explorer");
+    showMenu(false);
   }
 
   init();
