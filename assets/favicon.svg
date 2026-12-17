@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="100%" stop-color="#0A194E"/>
+    </linearGradient>
+    <radialGradient id="beadCobalt" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0F256E"/>
+    </radialGradient>
+    <radialGradient id="beadSilver" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </radialGradient>
+  </defs>
+  <rect x="4" y="6" width="56" height="52" rx="10" fill="url(#frameGrad)" stroke="#60A5FA" stroke-width="2.5"/>
+  <rect x="10" y="18" width="44" height="3" rx="1.5" fill="#94A3B8"/>
+  <rect x="10" y="31" width="44" height="3" rx="1.5" fill="#94A3B8"/>
+  <rect x="10" y="44" width="44" height="3" rx="1.5" fill="#94A3B8"/>
+  <circle cx="18" cy="19.5" r="5" fill="url(#beadCobalt)"/>
+  <circle cx="29" cy="19.5" r="5" fill="url(#beadCobalt)"/>
+  <circle cx="46" cy="19.5" r="5" fill="url(#beadSilver)"/>
+  <circle cx="18" cy="32.5" r="5" fill="url(#beadCobalt)"/>
+  <circle cx="35" cy="32.5" r="5" fill="url(#beadSilver)"/>
+  <circle cx="46" cy="32.5" r="5" fill="url(#beadSilver)"/>
+  <circle cx="18" cy="45.5" r="5" fill="url(#beadCobalt)"/>
+  <circle cx="29" cy="45.5" r="5" fill="url(#beadCobalt)"/>
+  <circle cx="40" cy="45.5" r="5" fill="url(#beadSilver)"/>
+</svg>
