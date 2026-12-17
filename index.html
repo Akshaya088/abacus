@@ -3,33 +3,91 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>G1573 Cobalt Abacus — Tactile Math &amp; Counting Game</title>
+  <title>G1573 Cobalt Mine — Ancient Relic Abacus Strategy</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 2D Underground Cobalt Mine Environment -->
+  <div class="mine-environment" aria-hidden="true">
+    <canvas id="cavernCanvas"></canvas>
+    <div class="cavern-light-rays"></div>
+    <img src="assets/cavern-stalactites.svg" alt="" class="cavern-ceiling" />
+
+    <!-- Mine Shaft Timber Beams & Hanging Lanterns -->
+    <div class="mine-beam beam-left">
+      <div class="lantern">
+        <span class="lantern-core"></span>
+      </div>
+    </div>
+    <div class="mine-beam beam-right">
+      <div class="lantern">
+        <span class="lantern-core"></span>
+      </div>
+    </div>
+
+    <!-- Glowing Blue Crystal Clusters -->
+    <img src="assets/crystals-left.svg" alt="" class="crystal-cluster crystal-left" />
+    <img src="assets/crystals-right.svg" alt="" class="crystal-cluster crystal-right" />
+
+    <div class="cavern-floor"></div>
+  </div>
+
+  <!-- Strategy Game Interface -->
   <div class="app-shell">
-    <!-- Top Navigation & Brand -->
+    <!-- Expedition Strategy Header -->
     <header class="topbar">
       <div class="brand">
-        <img src="assets/cobalt-emblem.svg" alt="G1573 Cobalt Abacus" class="brand-logo" />
+        <img src="assets/cobalt-emblem.svg" alt="G1573 Ancient Cobalt Relic" class="brand-logo" />
         <div class="brand-text">
           <div class="brand-title-row">
             <h1>G1573</h1>
-            <span class="badge-cobalt">COBALT EDITION</span>
+            <span class="badge-cobalt">DEEP COBALT VEIN</span>
           </div>
-          <p class="brand-subtitle">10×10 Tactile Abacus &amp; Arithmetic Game</p>
+          <p class="brand-subtitle">Ancient Relic Abacus • Subterranean Strategy</p>
+        </div>
+      </div>
+
+      <!-- Resource & Expedition Status Bar -->
+      <div class="resource-bar" aria-label="Expedition Resources">
+        <div class="resource-pill">
+          <span class="res-icon crystal-dot" aria-hidden="true">◆</span>
+          <div>
+            <span class="res-label">DEPTH</span>
+            <span class="res-val" id="chamberValue">CH-1</span>
+          </div>
+        </div>
+        <div class="resource-pill">
+          <span class="res-icon ore-dot" aria-hidden="true">◈</span>
+          <div>
+            <span class="res-label">COBALT ORE</span>
+            <span class="res-val" id="scoreValue">0</span>
+          </div>
+        </div>
+        <div class="resource-pill">
+          <span class="res-icon streak-dot" aria-hidden="true">⚡</span>
+          <div>
+            <span class="res-label">RESONANCE</span>
+            <span class="res-val" id="streakValue">0</span>
+          </div>
+        </div>
+        <div class="resource-pill">
+          <span class="res-icon best-dot" aria-hidden="true">★</span>
+          <div>
+            <span class="res-label">BEST DELVE</span>
+            <span class="res-val" id="bestValue">0</span>
+          </div>
         </div>
       </div>
 
       <div class="topbar-controls">
-        <div class="segmented-control" role="group" aria-label="Abacus Scale Mode">
+        <div class="segmented-control" role="group" aria-label="Relic Scale Mode">
           <button
             type="button"
             class="seg-btn active"
@@ -37,7 +95,7 @@
             id="scaleCountingBtn"
             title="Each bead equals 1 (0–100)"
           >
-            1–100 Frame
+            1–100 Vein
           </button>
           <button
             type="button"
@@ -46,7 +104,7 @@
             id="scalePlaceBtn"
             title="Each row is a power of 10 (Units to Billions)"
           >
-            Place Value
+            Rune Powers
           </button>
         </div>
 
@@ -55,65 +113,70 @@
           class="icon-btn"
           id="soundToggleBtn"
           aria-pressed="true"
-          title="Toggle bead sound effects"
+          title="Toggle relic sound effects"
         >
           <span class="sound-icon" aria-hidden="true">🔊</span>
-          <span class="btn-label">Sound</span>
+          <span class="btn-label">Audio</span>
         </button>
 
-        <button type="button" class="icon-btn" id="helpBtn" title="How to play">
+        <button type="button" class="icon-btn" id="helpBtn" title="Expedition Codex">
           <span aria-hidden="true">?</span>
-          <span class="btn-label">Guide</span>
+          <span class="btn-label">Codex</span>
         </button>
       </div>
     </header>
 
-    <!-- Game Mode Selector -->
-    <nav class="mode-bar" aria-label="Game Modes">
+    <!-- Tactical Mission Selector -->
+    <nav class="mode-bar" aria-label="Expedition Missions">
       <button type="button" class="mode-tab active" data-mode="explorer">
         <span class="mode-dot"></span>
-        Explorer
+        Free Survey
       </button>
       <button type="button" class="mode-tab" data-mode="target">
         <span class="mode-dot"></span>
-        Target Match
+        Vein Lock
       </button>
       <button type="button" class="mode-tab" data-mode="arithmetic">
         <span class="mode-dot"></span>
-        Arithmetic Blitz
+        Ore Smelting
       </button>
       <button type="button" class="mode-tab" data-mode="speed">
         <span class="mode-dot"></span>
-        Speed 60s
+        Shaft Collapse (60s)
       </button>
     </nav>
 
-    <!-- Main Content -->
+    <!-- Main Strategy Workspace -->
     <main class="workspace">
-      <!-- Left HUD & Controls -->
+      <!-- Left Tactical Command Console -->
       <aside class="hud-panel">
-        <!-- Challenge / Prompt Card -->
+        <!-- Mission Directive Card -->
         <section class="card challenge-card" id="challengeCard" aria-live="polite">
+          <div class="card-corner tl" aria-hidden="true"></div>
+          <div class="card-corner tr" aria-hidden="true"></div>
+          <div class="card-corner bl" aria-hidden="true"></div>
+          <div class="card-corner br" aria-hidden="true"></div>
+
           <div class="card-header">
-            <span class="card-eyebrow" id="challengeEyebrow">EXPLORER MODE</span>
+            <span class="card-eyebrow" id="challengeEyebrow">FREE SURVEY</span>
             <span class="timer-pill hidden" id="timerPill">60s</span>
           </div>
           <div class="challenge-prompt" id="challengePrompt">
-            Slide beads left to count.
+            Inspect the Relic
           </div>
           <p class="challenge-hint" id="challengeHint">
-            Click any bead to slide it and its neighbors across the rod. Each row has 5 Cobalt + 5 Ice beads.
+            Slide glowing crystal beads left to attune the ancient lock. Each rod holds 5 Deep Cobalt + 5 Moonstone beads.
           </p>
           <div class="challenge-actions hidden" id="challengeActions">
-            <button type="button" class="btn btn-primary" id="checkAnswerBtn">Check Answer</button>
-            <button type="button" class="btn btn-ghost" id="skipChallengeBtn">Skip</button>
+            <button type="button" class="btn btn-primary" id="checkAnswerBtn">Engage Lock</button>
+            <button type="button" class="btn btn-ghost" id="skipChallengeBtn">Bypass</button>
           </div>
         </section>
 
-        <!-- Live Value Readout -->
+        <!-- Relic Resonance Readout -->
         <section class="card readout-card">
           <div class="card-header">
-            <span class="card-eyebrow">ABACUS VALUE</span>
+            <span class="card-eyebrow">RELIC OUTPUT</span>
             <span class="scale-tag" id="scaleTag">MAX 100</span>
           </div>
           <div class="readout-value" id="abacusValue">0</div>
@@ -122,48 +185,42 @@
           </div>
         </section>
 
-        <!-- Stats Row -->
-        <section class="stats-grid" aria-label="Game Statistics">
-          <div class="stat-box">
-            <span class="stat-label">Score</span>
-            <span class="stat-num" id="scoreValue">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Streak</span>
-            <span class="stat-num" id="streakValue">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Best</span>
-            <span class="stat-num" id="bestValue">0</span>
-          </div>
-        </section>
-
-        <!-- Frame Actions -->
+        <!-- Tactical Relic Controls -->
         <section class="frame-actions">
           <button type="button" class="btn btn-secondary" id="resetAbacusBtn">
-            Reset Beads
+            Clear Rods
           </button>
           <button type="button" class="btn btn-ghost" id="randomAbacusBtn">
-            Randomize
+            Pulse Vein
           </button>
+        </section>
+
+        <!-- Expedition Log -->
+        <section class="card log-card">
+          <div class="card-header">
+            <span class="card-eyebrow">EXPEDITION LOG</span>
+          </div>
+          <ul class="log-list" id="expeditionLog">
+            <li>Entered Deep Cobalt Vein — Chamber 1.</li>
+          </ul>
         </section>
       </aside>
 
-      <!-- Centerpiece: G1573 Cobalt Abacus Frame -->
-      <section class="abacus-stage" aria-label="G1573 Cobalt Abacus Board">
+      <!-- Centerpiece: Ancient Cobalt Relic Abacus -->
+      <section class="abacus-stage" aria-label="Ancient G1573 Cobalt Abacus">
         <div class="abacus-frame" id="abacusFrame">
-          <div class="frame-rivet top-left" aria-hidden="true"></div>
-          <div class="frame-rivet top-right" aria-hidden="true"></div>
-          <div class="frame-rivet bottom-left" aria-hidden="true"></div>
-          <div class="frame-rivet bottom-right" aria-hidden="true"></div>
+          <div class="frame-bracket top-left" aria-hidden="true"></div>
+          <div class="frame-bracket top-right" aria-hidden="true"></div>
+          <div class="frame-bracket bottom-left" aria-hidden="true"></div>
+          <div class="frame-bracket bottom-right" aria-hidden="true"></div>
 
           <div class="abacus-header-strip">
-            <span class="strip-label">ACTIVE (LEFT)</span>
-            <span class="strip-model">MODEL G1573 • COBALT-100</span>
-            <span class="strip-label">RESTING (RIGHT)</span>
+            <span class="strip-label">◈ ATTUNED (LEFT)</span>
+            <span class="strip-model">ANCIENT RELIC G1573 • COBALT-100</span>
+            <span class="strip-label">DORMANT (RIGHT) ◈</span>
           </div>
 
-          <div class="rods-container" id="rodsContainer" role="grid" aria-label="10 by 10 Abacus Rods">
+          <div class="rods-container" id="rodsContainer" role="grid" aria-label="10 by 10 Ancient Cobalt Rods">
             <!-- 10 rods dynamically rendered by script.js -->
           </div>
         </div>
@@ -173,31 +230,31 @@
     </main>
   </div>
 
-  <!-- How to Play Modal -->
+  <!-- Expedition Codex Modal -->
   <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="helpTitle">How to Use the G1573 Cobalt Abacus</h2>
-        <button type="button" class="modal-close" id="closeHelpBtn" aria-label="Close guide">&times;</button>
+        <h2 id="helpTitle">Expedition Codex — G1573 Relic</h2>
+        <button type="button" class="modal-close" id="closeHelpBtn" aria-label="Close codex">&times;</button>
       </div>
       <div class="modal-body">
         <ul>
           <li>
-            <strong>Slide Beads:</strong> Click any bead on a rod. If it is on the right (resting), it and all beads to its left slide to the active left side. Click an active bead to slide it and beads to its right back to rest.
+            <strong>Attune Crystal Beads:</strong> Click any bead on a rod to slide it and its neighbors to the active left side. Click an attuned bead to return it to rest.
           </li>
           <li>
-            <strong>5+5 Color Coding:</strong> Each rod has 5 deep Cobalt beads and 5 Ice-Pearl beads so you can recognize groups of 5 and 10 at a glance.
+            <strong>5+5 Crystal Resonance:</strong> Each ancient rod holds 5 Deep Cobalt crystals and 5 Ice-Moonstone crystals for rapid counting in 5s and 10s.
           </li>
           <li>
-            <strong>1–100 Frame vs. Place Value:</strong> In <em>1–100 Frame</em>, every bead is worth 1. Switch to <em>Place Value</em> to make each row represent ×1, ×10, ×100, and up!
+            <strong>1–100 Vein vs. Rune Powers:</strong> In <em>1–100 Vein</em>, every bead equals 1. Switch to <em>Rune Powers</em> so each row represents ×1, ×10, ×100, up to ×1B.
           </li>
           <li>
-            <strong>Game Modes:</strong> Try <em>Target Match</em> to build numbers, <em>Arithmetic Blitz</em> to solve equations on the beads, or <em>Speed 60s</em> to race the clock.
+            <strong>Strategy Missions:</strong> Crack <em>Vein Locks</em>, smelt equations in <em>Ore Smelting</em>, or survive <em>Shaft Collapse (60s)</em> to mine Cobalt Ore and descend deeper!
           </li>
         </ul>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-primary" id="gotItBtn">Got It</button>
+        <button type="button" class="btn btn-primary" id="gotItBtn">Return to Cavern</button>
       </div>
     </div>
   </div>

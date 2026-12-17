@@ -26,6 +26,7 @@
     soundEnabled: true,
     score: 0,
     streak: 0,
+    chamber: 1,
     best: Number(localStorage.getItem(BEST_SCORE_KEY) || 0),
     targetValue: null,
     promptText: "",
@@ -37,6 +38,7 @@
 
   // DOM References
   const dom = {
+    cavernCanvas: document.getElementById("cavernCanvas"),
     rodsContainer: document.getElementById("rodsContainer"),
     abacusFrame: document.getElementById("abacusFrame"),
     abacusValue: document.getElementById("abacusValue"),
@@ -57,15 +59,87 @@
     checkAnswerBtn: document.getElementById("checkAnswerBtn"),
     skipChallengeBtn: document.getElementById("skipChallengeBtn"),
     timerPill: document.getElementById("timerPill"),
+    chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
     streakValue: document.getElementById("streakValue"),
     bestValue: document.getElementById("bestValue"),
     resetAbacusBtn: document.getElementById("resetAbacusBtn"),
     randomAbacusBtn: document.getElementById("randomAbacusBtn"),
     stageFeedback: document.getElementById("stageFeedback"),
+    expeditionLog: document.getElementById("expeditionLog"),
   };
 
-  // Web Audio Synthesizer for tactile bead clacks
+  // =========================================
+  // 2D Underground Cobalt Mine Particle Canvas
+  // =========================================
+  function initCavernParticles() {
+    const canvas = dom.cavernCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    const motes = [];
+    const MOTE_COUNT = 55;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    function createMote(randomY = true) {
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : height + 10,
+        radius: 1.2 + Math.random() * 2.6,
+        speedY: 0.18 + Math.random() * 0.42,
+        driftX: (Math.random() - 0.5) * 0.25,
+        alpha: 0.25 + Math.random() * 0.55,
+        hue: Math.random() > 0.35 ? "56, 189, 248" : "96, 165, 250",
+        phase: Math.random() * Math.PI * 2,
+      };
+    }
+
+    resize();
+    for (let i = 0; i < MOTE_COUNT; i++) {
+      motes.push(createMote(true));
+    }
+
+    window.addEventListener("resize", resize);
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        m.y -= m.speedY;
+        m.phase += 0.02;
+        m.x += m.driftX + Math.sin(m.phase) * 0.18;
+
+        if (m.y < -12) {
+          motes[i] = createMote(false);
+          continue;
+        }
+
+        const pulseAlpha = m.alpha * (0.7 + 0.3 * Math.sin(m.phase * 1.5));
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${m.hue}, ${pulseAlpha.toFixed(3)})`;
+        ctx.shadowColor = `rgba(${m.hue}, 0.85)`;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  }
+
+  // =========================================
+  // Web Audio Synthesizer for Relic Clacks
+  // =========================================
   let audioCtx = null;
 
   function ensureAudioContext() {
@@ -92,12 +166,12 @@
       const gain = audioCtx.createGain();
 
       osc.type = "triangle";
-      const baseFreq = 520 + Math.random() * 160;
+      const baseFreq = 540 + Math.random() * 180;
       osc.frequency.setValueAtTime(baseFreq, startTime);
-      osc.frequency.exponentialRampToValueAtTime(140, startTime + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(150, startTime + 0.042);
 
-      gain.gain.setValueAtTime(0.14, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.045);
+      gain.gain.setValueAtTime(0.13, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.046);
 
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -140,7 +214,34 @@
     }
   }
 
-  // Build 10x10 Abacus DOM
+  // =========================================
+  // Expedition Log & Strategy Progression
+  // =========================================
+  function addLog(text) {
+    if (!dom.expeditionLog) return;
+    const li = document.createElement("li");
+    li.textContent = text;
+    dom.expeditionLog.prepend(li);
+    while (dom.expeditionLog.children.length > 6) {
+      dom.expeditionLog.removeChild(dom.expeditionLog.lastChild);
+    }
+  }
+
+  function updateStatsUI() {
+    const newChamber = Math.floor(state.score / 50) + 1;
+    if (newChamber > state.chamber) {
+      state.chamber = newChamber;
+      addLog(`Descended to Chamber ${state.chamber} — richer cobalt veins!`);
+    }
+    dom.chamberValue.textContent = `CH-${state.chamber}`;
+    dom.scoreValue.textContent = String(state.score);
+    dom.streakValue.textContent = String(state.streak);
+    dom.bestValue.textContent = String(state.best);
+  }
+
+  // =========================================
+  // 10x10 Ancient Cobalt Relic Abacus Board
+  // =========================================
   function buildAbacusBoard() {
     dom.rodsContainer.innerHTML = "";
 
@@ -169,7 +270,7 @@
         bead.className = `bead ${b < 5 ? "cobalt" : "ice"}`;
         bead.dataset.rod = String(r);
         bead.dataset.bead = String(b);
-        bead.setAttribute("aria-label", `Row ${r + 1}, Bead ${b + 1}`);
+        bead.setAttribute("aria-label", `Row ${r + 1}, Crystal ${b + 1}`);
         bead.addEventListener("click", () => handleBeadClick(r, b));
         bead.addEventListener("keydown", (e) => handleBeadKeydown(e, r));
         beadsArea.appendChild(bead);
@@ -277,21 +378,15 @@
       const ones = total % 10;
       dom.readoutBreakdown.textContent = `${tens} ${tens === 1 ? "ten" : "tens"} + ${ones} ${ones === 1 ? "one" : "ones"}`;
     } else {
-      dom.scaleTag.textContent = "PLACE VALUE";
+      dom.scaleTag.textContent = "RUNE POWERS";
       const parts = [];
       for (let r = 0; r < ROD_COUNT; r++) {
         if (state.rods[r] > 0) {
           parts.push(`${state.rods[r]}×${PLACE_LABELS[r]}`);
         }
       }
-      dom.readoutBreakdown.textContent = parts.length ? parts.join(" + ") : "All rods at zero";
+      dom.readoutBreakdown.textContent = parts.length ? parts.join(" + ") : "All rods dormant";
     }
-  }
-
-  function updateStatsUI() {
-    dom.scoreValue.textContent = String(state.score);
-    dom.streakValue.textContent = String(state.streak);
-    dom.bestValue.textContent = String(state.best);
   }
 
   function showFeedback(message, type = "") {
@@ -320,10 +415,12 @@
     }
     playBeadClack(4);
     renderAbacus();
-    showFeedback("Randomized abacus state!", "");
+    showFeedback("Cobalt vein pulsed — relic attuned!", "");
   }
 
-  // Challenge Generation
+  // =========================================
+  // Strategy Missions & Challenges
+  // =========================================
   function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
@@ -336,20 +433,20 @@
         next = (next % maxVal) + 1;
       }
       state.targetValue = next;
-      state.promptText = `Set to ${next}`;
+      state.promptText = `Attune to ${next}`;
     } else {
       const maxDigits = Math.min(4, 2 + Math.floor(state.streak / 3));
       const maxVal = Math.pow(10, maxDigits) - 1;
       const next = randInt(10, maxVal);
       state.targetValue = next;
-      state.promptText = `Build ${next.toLocaleString("en-US")}`;
+      state.promptText = `Forge ${next.toLocaleString("en-US")}`;
     }
 
     dom.challengePrompt.textContent = state.promptText;
     dom.challengeHint.textContent =
       state.mode === "speed"
-        ? "Match as many numbers as you can before time runs out!"
-        : "Slide the beads to match the target number.";
+        ? "Stabilize the shaft! Match targets before the cavern collapses."
+        : "Slide cobalt crystals left to unlock the ancient seal.";
   }
 
   function generateArithmeticChallenge() {
@@ -384,14 +481,14 @@
 
     state.targetValue = ans;
     dom.challengePrompt.textContent = state.promptText;
-    dom.challengeHint.textContent = "Solve the equation on the abacus, then click Check Answer.";
+    dom.challengeHint.textContent = "Calculate the ore yield on the relic, then click Engage Lock.";
   }
 
   function handleCorrectAnswer() {
     state.locked = true;
     state.streak += 1;
-    const points = 10 + Math.min(20, (state.streak - 1) * 2);
-    state.score += points;
+    const oreGain = 10 + Math.min(20, (state.streak - 1) * 2);
+    state.score += oreGain;
 
     if (state.score > state.best) {
       state.best = state.score;
@@ -400,7 +497,8 @@
 
     updateStatsUI();
     playTone("success");
-    showFeedback(`Correct! +${points} pts (Streak ${state.streak})`, "success");
+    showFeedback(`Seal unlocked! +${oreGain} Cobalt Ore (Resonance ×${state.streak})`, "success");
+    addLog(`Mined +${oreGain} Cobalt Ore (Streak ${state.streak}).`);
 
     setTimeout(() => {
       state.locked = false;
@@ -429,13 +527,13 @@
       updateStatsUI();
       playTone("error");
       showFeedback(
-        `Not quite — abacus shows ${current.toLocaleString("en-US")}. Try again!`,
+        `Seal rejected (${current.toLocaleString("en-US")}). Realign crystals!`,
         "error"
       );
     }
   }
 
-  // Speed Mode Timer
+  // Shaft Collapse (60s) Timer
   function stopSpeedTimer() {
     if (state.speedTimerId) {
       clearInterval(state.speedTimerId);
@@ -448,6 +546,7 @@
     stopSpeedTimer();
     state.score = 0;
     state.streak = 0;
+    state.chamber = 1;
     state.speedTimeLeft = 60;
     state.speedActive = true;
     updateStatsUI();
@@ -457,7 +556,8 @@
     dom.timerPill.textContent = "60s";
     dom.checkAnswerBtn.textContent = "Restart 60s";
     generateTargetChallenge();
-    showFeedback("Go! Slide beads to match the target.", "");
+    showFeedback("Shaft destabilized! Match targets quickly!", "");
+    addLog("Entered Shaft Collapse emergency run (60s).");
 
     state.speedTimerId = setInterval(() => {
       state.speedTimeLeft -= 1;
@@ -468,9 +568,10 @@
       if (state.speedTimeLeft <= 0) {
         stopSpeedTimer();
         playTone("success");
-        dom.challengePrompt.textContent = `Time's Up! Score: ${state.score}`;
-        dom.challengeHint.textContent = "Click Restart 60s to play another round.";
-        showFeedback(`Round complete! Final score: ${state.score}`, "success");
+        dom.challengePrompt.textContent = `Extracted: ${state.score} Ore`;
+        dom.challengeHint.textContent = "Click Restart 60s to launch another excavation.";
+        showFeedback(`Escaped the cavern with ${state.score} Cobalt Ore!`, "success");
+        addLog(`Shaft Collapse complete — extracted ${state.score} Ore.`);
       }
     }, 1000);
   }
@@ -491,25 +592,25 @@
     showFeedback("", "");
 
     if (newMode === "explorer") {
-      dom.challengeEyebrow.textContent = "EXPLORER MODE";
-      dom.challengePrompt.textContent = "Free Play Studio";
+      dom.challengeEyebrow.textContent = "FREE SURVEY";
+      dom.challengePrompt.textContent = "Inspect the Relic";
       dom.challengeHint.textContent =
-        "Click any bead to slide it and its neighbors across the rod. Each row has 5 Cobalt + 5 Ice beads.";
+        "Slide glowing crystal beads left to attune the ancient lock. Each rod holds 5 Deep Cobalt + 5 Moonstone beads.";
       dom.challengeActions.classList.add("hidden");
     } else if (newMode === "target") {
-      dom.challengeEyebrow.textContent = "TARGET MATCH";
+      dom.challengeEyebrow.textContent = "VEIN LOCK";
       dom.challengeActions.classList.remove("hidden");
-      dom.checkAnswerBtn.textContent = "Check Answer";
+      dom.checkAnswerBtn.textContent = "Engage Lock";
       resetBeads(true);
       generateTargetChallenge();
     } else if (newMode === "arithmetic") {
-      dom.challengeEyebrow.textContent = "ARITHMETIC BLITZ";
+      dom.challengeEyebrow.textContent = "ORE SMELTING";
       dom.challengeActions.classList.remove("hidden");
-      dom.checkAnswerBtn.textContent = "Check Answer";
+      dom.checkAnswerBtn.textContent = "Engage Lock";
       resetBeads(true);
       generateArithmeticChallenge();
     } else if (newMode === "speed") {
-      dom.challengeEyebrow.textContent = "SPEED 60s";
+      dom.challengeEyebrow.textContent = "SHAFT COLLAPSE";
       dom.challengeActions.classList.remove("hidden");
       startSpeedRound();
     }
@@ -557,7 +658,7 @@
 
     dom.resetAbacusBtn.addEventListener("click", () => {
       resetBeads(false);
-      showFeedback("Beads reset to zero.", "");
+      showFeedback("All rods cleared to dormant.", "");
     });
 
     dom.randomAbacusBtn.addEventListener("click", randomizeBeads);
@@ -580,7 +681,7 @@
       } else if (state.mode === "target" || (state.mode === "speed" && state.speedActive)) {
         generateTargetChallenge();
       }
-      showFeedback("Skipped to next challenge.", "");
+      showFeedback("Bypassed lock — new target acquired.", "");
     });
 
     document.addEventListener("keydown", (e) => {
@@ -592,6 +693,7 @@
 
   // Initialize App
   function init() {
+    initCavernParticles();
     buildAbacusBoard();
     renderAbacus();
     updateStatsUI();

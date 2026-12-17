@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 320" fill="none">
+  <defs>
+    <linearGradient id="crysBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="45%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="crysMid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="60%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="crysDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="100%" stop-color="#091128"/>
+    </linearGradient>
+    <radialGradient id="glowAura" cx="50%" cy="65%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="115" cy="210" r="110" fill="url(#glowAura)"/>
+  <!-- Rock base -->
+  <path d="M0 320 L0 230 L45 215 L95 240 L150 225 L210 260 L255 320 Z" fill="#0B132B" stroke="#1E293B" stroke-width="2"/>
+  <!-- Left tall crystal -->
+  <polygon points="35,245 18,125 46,85 74,132 62,248" fill="url(#crysMid)" stroke="#7DD3FC" stroke-width="1.5"/>
+  <polygon points="46,85 74,132 62,248 48,246" fill="url(#crysDark)" opacity="0.7"/>
+  <!-- Center hero crystal -->
+  <polygon points="78,252 68,95 106,30 144,92 126,255" fill="url(#crysBright)" stroke="#BAE6FD" stroke-width="2"/>
+  <polygon points="106,30 144,92 126,255 104,252" fill="url(#crysMid)" opacity="0.78"/>
+  <!-- Right angled crystal -->
+  <polygon points="122,255 148,142 182,115 194,162 162,262" fill="url(#crysMid)" stroke="#7DD3FC" stroke-width="1.5"/>
+  <!-- Small foreground shards -->
+  <polygon points="56,268 48,205 68,185 84,210 76,270" fill="url(#crysBright)" stroke="#E0F2FE" stroke-width="1.2"/>
+  <polygon points="145,275 164,210 192,202 188,242 170,280" fill="url(#crysBright)" stroke="#BAE6FD" stroke-width="1.2"/>
+</svg>

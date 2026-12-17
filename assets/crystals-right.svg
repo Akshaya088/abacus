@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 320" fill="none">
+  <defs>
+    <linearGradient id="rcBright" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="45%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="rcMid" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="60%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="rcAura" cx="50%" cy="65%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="145" cy="210" r="110" fill="url(#rcAura)"/>
+  <!-- Rock base -->
+  <path d="M260 320 L260 225 L210 210 L155 242 L95 232 L40 272 L10 320 Z" fill="#0B132B" stroke="#1E293B" stroke-width="2"/>
+  <!-- Right tall crystal -->
+  <polygon points="222,248 238,118 208,72 178,124 192,250" fill="url(#rcMid)" stroke="#7DD3FC" stroke-width="1.5"/>
+  <!-- Center-right hero crystal -->
+  <polygon points="184,255 192,98 152,38 114,96 134,256" fill="url(#rcBright)" stroke="#BAE6FD" stroke-width="2"/>
+  <!-- Left leaning shard -->
+  <polygon points="134,256 106,154 72,130 62,175 96,265" fill="url(#rcMid)" stroke="#7DD3FC" stroke-width="1.5"/>
+  <!-- Foreground shards -->
+  <polygon points="196,272 208,205 186,184 170,212 178,274" fill="url(#rcBright)" stroke="#E0F2FE" stroke-width="1.2"/>
+  <polygon points="105,280 88,218 62,212 68,248 86,282" fill="url(#rcBright)" stroke="#BAE6FD" stroke-width="1.2"/>
+</svg>
