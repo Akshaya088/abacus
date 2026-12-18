@@ -108,6 +108,8 @@
     activeRodCount: ROD_COUNT,
     tremorsEnabled: false,
     tremorIntervalMs: 14000,
+    magneticFlux: false,
+    magneticCondition: "normal", // "normal" | "surge" | "dampened"
     requireExactColumns: false,
     scale: "counting", // "counting" | "place"
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
@@ -1145,22 +1147,43 @@
       dom.abacusFrame.classList.remove("tremor-warning", "tremor-shake");
       void dom.abacusFrame.offsetWidth;
       dom.abacusFrame.classList.add("tremor-shake");
-      setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 420);
+      setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 500);
     }
 
-    const r = randInt(0, state.activeRodCount - 1);
-    const curr = state.rods[r];
-    let shift = Math.random() < 0.5 ? 1 : -1;
-    if (curr === 0) shift = 1;
-    if (curr === BEADS_PER_ROD) shift = -1;
+    const { start, end } = getVisibleRodBounds();
+    const shiftsCount =
+      state.magneticFlux && state.magneticCondition === "surge"
+        ? 2
+        : state.magneticFlux && state.magneticCondition === "dampened"
+        ? 0
+        : 1;
 
-    state.rods[r] = clampRodCount(curr + shift);
-    playBeadClack(2);
-    renderAbacus(r);
+    if (shiftsCount === 0) {
+      showFeedback("Dampened magnetic field absorbed the tremor!", "");
+      addLog("Dampened field absorbed magnetic tremor.");
+    } else {
+      const shiftedRods = [];
+      for (let s = 0; s < shiftsCount; s++) {
+        const r = randInt(start, end - 1);
+        const curr = state.rods[r];
+        let shift = Math.random() < 0.5 ? 1 : -1;
+        if (curr === 0) shift = 1;
+        if (curr === BEADS_PER_ROD) shift = -1;
+        state.rods[r] = clampRodCount(curr + shift);
+        renderAbacus(r);
+        shiftedRods.push(`R${r + 1} (${shift > 0 ? "+1" : "−1"})`);
+      }
+      playBeadClack(shiftsCount + 1);
+      showFeedback(`Magnetic tremor shifted ${shiftedRods.join(", ")}!`, "");
+      addLog(`Magnetic tremor shifted ${shiftedRods.join(", ")}.`);
+    }
 
-    const dirWord = shift > 0 ? "+1" : "−1";
-    showFeedback(`Magnetic tremor shifted Row ${r + 1} (${dirWord} bead)!`, "");
-    addLog(`Magnetic tremor shifted R${r + 1} (${dirWord}).`);
+    if (state.magneticFlux) {
+      const cycle = ["normal", "surge", "dampened"];
+      const nextIdx = (cycle.indexOf(state.magneticCondition) + 1) % cycle.length;
+      state.magneticCondition = cycle[nextIdx];
+      updateLevelEnvironmentUI();
+    }
 
     if ((state.mode === "target" || (state.mode === "speed" && state.speedActive)) && getAbacusTotal() === state.targetValue) {
       handleCorrectAnswer();
@@ -1347,9 +1370,25 @@
       }
     }
     if (dom.tremorBadge) {
-      dom.tremorBadge.textContent = state.tremorsEnabled ? "TREMORS: ACTIVE" : "TREMORS: OFF";
-      dom.tremorBadge.classList.toggle("on", state.tremorsEnabled);
-      dom.tremorBadge.classList.toggle("off", !state.tremorsEnabled);
+      dom.tremorBadge.classList.remove("on", "off", "surge", "dampened");
+      if (!state.tremorsEnabled) {
+        dom.tremorBadge.textContent = "TREMORS: OFF";
+        dom.tremorBadge.classList.add("off");
+      } else if (state.magneticFlux) {
+        if (state.magneticCondition === "surge") {
+          dom.tremorBadge.textContent = "MAG: SURGE ⚡";
+          dom.tremorBadge.classList.add("surge");
+        } else if (state.magneticCondition === "dampened") {
+          dom.tremorBadge.textContent = "MAG: DAMPENED";
+          dom.tremorBadge.classList.add("dampened");
+        } else {
+          dom.tremorBadge.textContent = "MAG: NORMAL";
+          dom.tremorBadge.classList.add("on");
+        }
+      } else {
+        dom.tremorBadge.textContent = "TREMORS: ACTIVE";
+        dom.tremorBadge.classList.add("on");
+      }
     }
   }
 
@@ -1362,6 +1401,8 @@
     state.levelGoal = cfg.goal || 5;
     state.tremorsEnabled = Boolean(cfg.tremorsEnabled);
     state.tremorIntervalMs = cfg.tremorIntervalMs || 14000;
+    state.magneticFlux = Boolean(cfg.magneticFlux);
+    state.magneticCondition = "normal";
     state.requireExactColumns = Boolean(cfg.requireExactColumns);
     dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
     dom.levelCards.forEach((card) => {
