@@ -1670,8 +1670,10 @@
     state.score = 0;
     state.streak = 0;
     state.chamber = 1;
+    state.locked = false;
     state.speedTimeLeft = 60;
     state.speedActive = true;
+    initMoveBudget(state.moveBudget || 32);
     updateStatsUI();
     resetBeads(true);
 
@@ -2091,7 +2093,11 @@
     if (dom.retryLevelBtn) {
       dom.retryLevelBtn.addEventListener("click", () => {
         hideGameOverModal();
-        restartExpedition(false);
+        if (state.selectedLevel >= 1 && state.selectedLevel <= 5) {
+          launchLevel(state.selectedLevel);
+        } else {
+          restartExpedition(false);
+        }
       });
     }
     if (dom.gameOverMenuBtn) {
@@ -2183,6 +2189,7 @@
     });
 
     dom.resetAbacusBtn.addEventListener("click", () => {
+      if (state.locked) return;
       resetBeads(false);
       showFeedback("All rods cleared to dormant.", "");
     });
@@ -2218,6 +2225,12 @@
       } else if (e.key === "Escape" && state.isPaused) {
         resumeGame();
       } else if ((e.key === "p" || e.key === "P") && dom.mainMenuOverlay.classList.contains("hidden")) {
+        const modalBlocking =
+          (dom.victoryModal && !dom.victoryModal.classList.contains("hidden")) ||
+          (dom.gameOverModal && !dom.gameOverModal.classList.contains("hidden")) ||
+          (dom.helpModal && !dom.helpModal.classList.contains("hidden")) ||
+          (dom.settingsModal && !dom.settingsModal.classList.contains("hidden"));
+        if (modalBlocking) return;
         if (state.isPaused) resumeGame();
         else pauseGame();
       }
