@@ -292,15 +292,21 @@
     const bursts = [];
     const MOTE_COUNT = 55;
 
-    window.__triggerCobaltFireworks = () => {
-      const colors = ["56, 189, 248", "96, 165, 250", "251, 191, 36", "52, 211, 153"];
-      for (let b = 0; b < 4; b++) {
-        const cx = width * (0.2 + Math.random() * 0.6);
-        const cy = height * (0.2 + Math.random() * 0.4);
+    window.__triggerCobaltBurst = (kind = "answer") => {
+      const colors =
+        kind === "answer"
+          ? ["56, 189, 248", "52, 211, 153", "147, 197, 253"]
+          : ["56, 189, 248", "96, 165, 250", "251, 191, 36", "52, 211, 153"];
+      const burstCount = kind === "final" ? 4 : kind === "level" ? 2 : 1;
+      const perBurst = kind === "answer" ? 22 : 30;
+
+      for (let b = 0; b < burstCount; b++) {
+        const cx = kind === "answer" ? width * 0.56 : width * (0.2 + Math.random() * 0.6);
+        const cy = kind === "answer" ? height * 0.5 : height * (0.2 + Math.random() * 0.4);
         const color = colors[b % colors.length];
-        for (let p = 0; p < 30; p++) {
+        for (let p = 0; p < perBurst; p++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 1.5 + Math.random() * 4.5;
+          const speed = (kind === "answer" ? 1.2 : 1.5) + Math.random() * 4.2;
           bursts.push({
             x: cx,
             y: cy,
@@ -308,7 +314,7 @@
             vy: Math.sin(angle) * speed,
             radius: 2 + Math.random() * 2.5,
             alpha: 1,
-            color,
+            color: kind === "answer" ? colors[p % colors.length] : color,
           });
         }
       }
@@ -1128,8 +1134,8 @@
       dom.victoryTitle.textContent = "🏆 GRAND EXPEDITION COMPLETE!";
       dom.victorySubtitle.textContent =
         "You conquered the Abyssal Core and mastered the Ancient G1573 Cobalt Abacus!";
-      if (window.__triggerCobaltFireworks) {
-        window.__triggerCobaltFireworks();
+      if (window.__triggerCobaltBurst) {
+        window.__triggerCobaltBurst("final");
       }
     } else {
       dom.victoryTitle.textContent = `${cfg.name} Complete!`;
@@ -1137,6 +1143,9 @@
         state.selectedLevel === 1
           ? "Great job! You mastered the two-column cobalt abacus and unlocked all beginner seals."
           : "All ancient seals unlocked! Ready to descend deeper into the mine.";
+      if (window.__triggerCobaltBurst) {
+        window.__triggerCobaltBurst("level");
+      }
     }
 
     dom.vicScoreValue.textContent = String(state.score);
@@ -1210,6 +1219,9 @@
 
     updateStatsUI();
     playTone("success");
+    if (window.__triggerCobaltBurst) {
+      window.__triggerCobaltBurst("answer");
+    }
 
     const refundText = refundedMoves > 0 ? ` • +${refundedMoves} Moves Refunded!` : "";
     if (levelCompleted) {
@@ -1325,6 +1337,21 @@
       void dom.abacusFrame.offsetWidth;
       dom.abacusFrame.classList.add("tremor-shake");
       setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 500);
+    }
+
+    const appShell = document.querySelector(".app-shell");
+    const mineEnv = document.querySelector(".mine-environment");
+    if (appShell) {
+      appShell.classList.remove("screen-tremor");
+      void appShell.offsetWidth;
+      appShell.classList.add("screen-tremor");
+      setTimeout(() => appShell.classList.remove("screen-tremor"), 480);
+    }
+    if (mineEnv) {
+      mineEnv.classList.remove("tremor-flash");
+      void mineEnv.offsetWidth;
+      mineEnv.classList.add("tremor-flash");
+      setTimeout(() => mineEnv.classList.remove("tremor-flash"), 500);
     }
 
     const { start, end } = getVisibleRodBounds();
