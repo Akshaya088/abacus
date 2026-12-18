@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" fill="none">
+  <defs>
+    <linearGradient id="bgCavern" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020612"/>
+      <stop offset="55%" stop-color="#060f26"/>
+      <stop offset="100%" stop-color="#030816"/>
+    </linearGradient>
+    <linearGradient id="frameBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#102352"/>
+      <stop offset="100%" stop-color="#040a1c"/>
+    </linearGradient>
+    <radialGradient id="beadC" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0A1438"/>
+    </radialGradient>
+    <radialGradient id="beadI" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgCavern)"/>
+  <!-- Glowing crystal silhouettes -->
+  <polygon points="40,680 65,480 105,410 140,490 125,680" fill="#1D4ED8" opacity="0.65"/>
+  <polygon points="105,680 135,440 175,510 165,680" fill="#38BDF8" opacity="0.55"/>
+  <polygon points="1060,680 1095,430 1135,495 1120,680" fill="#38BDF8" opacity="0.55"/>
+  <polygon points="1115,680 1145,480 1185,530 1170,680" fill="#1D4ED8" opacity="0.65"/>
+  <!-- Top HUD Bar -->
+  <rect x="60" y="28" width="1080" height="72" rx="16" fill="#060E22" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="1.5"/>
+  <text x="90" y="62" fill="#FFFFFF" font-family="Georgia, serif" font-size="24" font-weight="bold">G1573 COBALT MINE</text>
+  <text x="90" y="84" fill="#94A3B8" font-family="sans-serif" font-size="13">Ancient Relic Abacus • Subterranean Strategy</text>
+  <rect x="440" y="42" width="110" height="44" rx="10" fill="#091430" stroke="#38BDF8" stroke-opacity="0.25"/>
+  <text x="455" y="60" fill="#94A3B8" font-family="sans-serif" font-size="10" font-weight="bold">LEVEL</text>
+  <text x="455" y="78" fill="#FFFFFF" font-family="monospace" font-size="15" font-weight="bold">LVL 1/5</text>
+  <rect x="562" y="42" width="120" height="44" rx="10" fill="#091430" stroke="#38BDF8" stroke-opacity="0.25"/>
+  <text x="577" y="60" fill="#94A3B8" font-family="sans-serif" font-size="10" font-weight="bold">COBALT ORE</text>
+  <text x="577" y="78" fill="#FFFFFF" font-family="monospace" font-size="15" font-weight="bold">140</text>
+  <rect x="694" y="42" width="110" height="44" rx="10" fill="#091430" stroke="#38BDF8" stroke-opacity="0.25"/>
+  <text x="709" y="60" fill="#94A3B8" font-family="sans-serif" font-size="10" font-weight="bold">MOVES</text>
+  <text x="709" y="78" fill="#FFFFFF" font-family="monospace" font-size="15" font-weight="bold">10</text>
+  <!-- Left Command Panel -->
+  <rect x="60" y="128" width="310" height="490" rx="18" fill="#071028" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="1.5"/>
+  <text x="84" y="164" fill="#7DD3FC" font-family="Georgia, serif" font-size="13" font-weight="bold">VEIN LOCK</text>
+  <text x="84" y="202" fill="#FFFFFF" font-family="Georgia, serif" font-size="26" font-weight="bold">Attune to 14</text>
+  <rect x="84" y="226" width="262" height="58" rx="10" fill="#0E7490" fill-opacity="0.25" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <text x="96" y="248" fill="#E0F2FE" font-family="sans-serif" font-size="12">Slide beads left to add, right to</text>
+  <text x="96" y="266" fill="#E0F2FE" font-family="sans-serif" font-size="12">subtract. Balance both columns!</text>
+  <rect x="84" y="310" width="262" height="120" rx="14" fill="#040A1A" stroke="#38BDF8" stroke-opacity="0.25"/>
+  <text x="100" y="336" fill="#7DD3FC" font-family="sans-serif" font-size="11" font-weight="bold">RELIC OUTPUT</text>
+  <text x="100" y="384" fill="#FFFFFF" font-family="monospace" font-size="42" font-weight="bold">14</text>
+  <text x="100" y="410" fill="#7DD3FC" font-family="sans-serif" font-size="13">1 ten + 4 ones</text>
+  <!-- Ancient Cobalt Abacus Frame -->
+  <rect x="396" y="128" width="744" height="490" rx="24" fill="url(#frameBg)" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="3"/>
+  <text x="430" y="164" fill="#7DD3FC" font-family="sans-serif" font-size="11" font-weight="bold">◈ ATTUNED (LEFT)</text>
+  <text x="645" y="164" fill="#D4A373" font-family="Georgia, serif" font-size="13" font-weight="bold">ANCIENT RELIC G1573 • COBALT-100</text>
+  <text x="1010" y="164" fill="#7DD3FC" font-family="sans-serif" font-size="11" font-weight="bold">VAL / TARGET ◈</text>
+  <!-- Rod 1 -->
+  <rect x="446" y="206" width="540" height="44" rx="10" fill="#020612" stroke="#38BDF8" stroke-opacity="0.2"/>
+  <rect x="446" y="225" width="540" height="6" fill="#64748B"/>
+  <rect x="456" y="210" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="492" y="210" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="528" y="210" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="564" y="210" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="600" y="210" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="636" y="210" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="672" y="210" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="708" y="210" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="744" y="210" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="780" y="210" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="1002" y="214" width="46" height="28" rx="7" fill="#064E3B" stroke="#34D399"/>
+  <text x="1016" y="233" fill="#A7F3D0" font-family="monospace" font-size="13" font-weight="bold">10</text>
+  <rect x="1054" y="214" width="46" height="28" rx="7" fill="#78552B" fill-opacity="0.3" stroke="#FBBF24" stroke-opacity="0.5"/>
+  <text x="1068" y="233" fill="#FDE68A" font-family="monospace" font-size="13" font-weight="bold">10</text>
+  <!-- Rod 2 -->
+  <rect x="446" y="268" width="540" height="44" rx="10" fill="#020612" stroke="#38BDF8" stroke-opacity="0.2"/>
+  <rect x="446" y="287" width="540" height="6" fill="#64748B"/>
+  <rect x="456" y="272" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="492" y="272" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="528" y="272" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="564" y="272" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="760" y="272" width="32" height="36" rx="9" fill="url(#beadC)"/>
+  <rect x="796" y="272" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="832" y="272" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="868" y="272" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="904" y="272" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="940" y="272" width="32" height="36" rx="9" fill="url(#beadI)"/>
+  <rect x="1002" y="276" width="46" height="28" rx="7" fill="#064E3B" stroke="#34D399"/>
+  <text x="1020" y="295" fill="#A7F3D0" font-family="monospace" font-size="13" font-weight="bold">4</text>
+  <rect x="1054" y="276" width="46" height="28" rx="7" fill="#78552B" fill-opacity="0.3" stroke="#FBBF24" stroke-opacity="0.5"/>
+  <text x="1072" y="295" fill="#FDE68A" font-family="monospace" font-size="13" font-weight="bold">4</text>
+</svg>
