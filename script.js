@@ -4,6 +4,7 @@
   const ROD_COUNT = 10;
   const BEADS_PER_ROD = 10;
   const BEST_SCORE_KEY = "g1573_cobalt_best_score";
+  const PROGRESSION_KEY = "g1573_cobalt_progression_v1";
 
   const PLACE_LABELS = [
     "1B",
@@ -130,6 +131,7 @@
     streak: 0,
     chamber: 1,
     best: Number(localStorage.getItem(BEST_SCORE_KEY) || 0),
+    progression: loadProgression(),
     targetValue: null,
     targetColumns: new Array(ROD_COUNT).fill(0),
     promptText: "",
@@ -214,6 +216,57 @@
     stageFeedback: document.getElementById("stageFeedback"),
     expeditionLog: document.getElementById("expeditionLog"),
   };
+
+  function loadProgression() {
+    const fallback = { unlockedLevel: 1, completedLevels: [], levelBestScores: {} };
+    try {
+      const raw = localStorage.getItem(PROGRESSION_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const unlocked = Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1));
+      const completed = Array.isArray(parsed.completedLevels)
+        ? parsed.completedLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= 5)
+        : [];
+      const bestScores =
+        parsed.levelBestScores && typeof parsed.levelBestScores === "object"
+          ? parsed.levelBestScores
+          : {};
+      return { unlockedLevel: unlocked, completedLevels: completed, levelBestScores: bestScores };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveProgression() {
+    try {
+      localStorage.setItem(PROGRESSION_KEY, JSON.stringify(state.progression));
+    } catch (_) {}
+  }
+
+  function isLevelUnlocked(levelId) {
+    if (levelId === 0) return true;
+    return levelId >= 1 && levelId <= state.progression.unlockedLevel;
+  }
+
+  function isLevelCompleted(levelId) {
+    return state.progression.completedLevels.includes(levelId);
+  }
+
+  function completeLevelProgress(levelId, score) {
+    if (levelId < 1 || levelId > 5) return;
+    if (!state.progression.completedLevels.includes(levelId)) {
+      state.progression.completedLevels.push(levelId);
+      state.progression.completedLevels.sort((a, b) => a - b);
+    }
+    if (levelId < 5 && state.progression.unlockedLevel < levelId + 1) {
+      state.progression.unlockedLevel = levelId + 1;
+    }
+    const prevBest = Number(state.progression.levelBestScores[levelId] || 0);
+    if (score > prevBest) {
+      state.progression.levelBestScores[levelId] = score;
+    }
+    saveProgression();
+  }
 
   // =========================================
   // 2D Underground Cobalt Mine Particle Canvas
@@ -1133,6 +1186,10 @@
       localStorage.setItem(BEST_SCORE_KEY, String(state.best));
     }
 
+    if (levelCompleted) {
+      completeLevelProgress(state.selectedLevel, state.score);
+    }
+
     updateStatsUI();
     playTone("success");
 
@@ -1518,6 +1575,13 @@
   }
 
   function launchLevel(levelId) {
+    if (!isLevelUnlocked(levelId)) {
+      if (dom.menuStatusMsg) {
+        dom.menuStatusMsg.textContent = `Complete Level ${levelId - 1} to unlock Level ${levelId}!`;
+      }
+      playTone("error");
+      return;
+    }
     const cfg = LEVEL_CONFIG[levelId] || LEVEL_CONFIG[1];
     hideVictoryModal();
     hideGameOverModal();
