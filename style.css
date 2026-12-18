@@ -1034,6 +1034,19 @@ body {
   color: #fde68a;
 }
 
+.tremor-badge.surge {
+  background: rgba(127, 29, 29, 0.55);
+  border: 1px solid rgba(248, 113, 113, 0.75);
+  color: #fecaca;
+  animation: movePulse 0.8s ease-in-out infinite alternate;
+}
+
+.tremor-badge.dampened {
+  background: rgba(30, 58, 138, 0.55);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #bfdbfe;
+}
+
 .tutorial-banner {
   margin-top: 10px;
   padding: 9px 11px;
@@ -1065,14 +1078,16 @@ body {
 }
 
 .abacus-frame.tremor-shake {
-  animation: tremorShake 0.38s ease-in-out;
+  animation: tremorShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes tremorShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px) rotate(-0.3deg); }
-  50% { transform: translateX(4px) rotate(0.3deg); }
-  75% { transform: translateX(-3px); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { transform: translate3d(-5px, 1px, 0) rotate(-0.35deg); }
+  30% { transform: translate3d(5px, -1px, 0) rotate(0.35deg); }
+  45% { transform: translate3d(-4px, 1px, 0) rotate(-0.25deg); }
+  60% { transform: translate3d(4px, -1px, 0) rotate(0.2deg); }
+  75% { transform: translate3d(-2px, 0, 0) rotate(-0.1deg); }
 }
 
 .gameover-stats {

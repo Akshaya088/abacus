@@ -62,16 +62,18 @@
     },
     4: {
       name: "Level 4 — Rune Vault",
-      mode: "target",
+      mode: "arithmetic",
       scale: "place",
-      minTarget: 10,
+      minTarget: 250,
       maxTarget: 9999,
-      moveBudget: 22,
-      rodCount: 10,
-      goal: 5,
+      moveBudget: 16,
+      rodCount: 8,
+      goal: 4,
       tremorsEnabled: true,
+      tremorIntervalMs: 10000,
+      magneticFlux: true,
       instruction:
-        "Rune Vault: Each row represents a power of 10 (×1 up to ×1B). Forge the target number across place-value columns.",
+        "Rune Vault: 8 place-value columns (×1 to ×10M). Solve difficult multi-digit equations within 16 moves as magnetic conditions shift!",
     },
     5: {
       name: "Level 5 — Shaft Collapse",
@@ -656,9 +658,17 @@
     return String(val);
   }
 
+  function getVisibleRodBounds() {
+    if (state.scale === "place") {
+      return { start: ROD_COUNT - state.activeRodCount, end: ROD_COUNT };
+    }
+    return { start: 0, end: state.activeRodCount };
+  }
+
   function getAbacusTotal() {
+    const { start, end } = getVisibleRodBounds();
     let total = 0;
-    for (let r = 0; r < state.activeRodCount; r++) {
+    for (let r = start; r < end; r++) {
       total += getColumnValue(r);
     }
     return total;
@@ -715,7 +725,8 @@
       const rowEl = labelEl ? labelEl.parentElement : null;
 
       if (rowEl) {
-        rowEl.classList.toggle("hidden", r >= state.activeRodCount);
+        const { start, end } = getVisibleRodBounds();
+        rowEl.classList.toggle("hidden", r < start || r >= end);
       }
 
       labelEl.textContent = state.scale === "counting" ? `R${r + 1}` : `×${PLACE_LABELS[r]}`;
@@ -908,16 +919,21 @@
         state.promptText = `${a} − ${b} = ?`;
       }
     } else {
+      // Difficult 3- to 4-digit place-value calculations (guaranteed <= 4 non-zero digits -> <= 4 moves)
+      const d1 = randInt(1, 4);
+      const d2 = randInt(1, 9);
+      const d3 = randInt(1, 9);
+      const d4 = Math.random() >= 0.4 ? randInt(1, 9) : 0;
+      ans = d1 * 1000 + d2 * 100 + d3 * 10 + d4;
+
       if (isAdd) {
-        a = randInt(15, 450);
-        b = randInt(12, 499);
-        ans = a + b;
-        state.promptText = `${a} + ${b} = ?`;
+        a = randInt(120, Math.floor(ans * 0.65));
+        b = ans - a;
+        state.promptText = `${a.toLocaleString("en-US")} + ${b.toLocaleString("en-US")} = ?`;
       } else {
-        a = randInt(50, 950);
-        b = randInt(12, a - 10);
-        ans = a - b;
-        state.promptText = `${a} − ${b} = ?`;
+        b = randInt(125, 1450);
+        a = ans + b;
+        state.promptText = `${a.toLocaleString("en-US")} − ${b.toLocaleString("en-US")} = ?`;
       }
     }
 
@@ -930,7 +946,8 @@
 
   function hasExactColumnMatch() {
     if (state.targetValue === null) return false;
-    for (let r = 0; r < state.activeRodCount; r++) {
+    const { start, end } = getVisibleRodBounds();
+    for (let r = start; r < end; r++) {
       if (getColumnValue(r) !== (state.targetColumns[r] || 0)) {
         return false;
       }
