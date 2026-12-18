@@ -123,6 +123,9 @@
     speedTimeLeft: 60,
     speedTimerId: null,
     speedActive: false,
+    tremorIntervalId: null,
+    tremorWarnTimeoutId: null,
+    tremorCountdownId: null,
     locked: false,
   };
 
@@ -169,6 +172,7 @@
     levelProgressText: document.getElementById("levelProgressText"),
     levelProgressFill: document.getElementById("levelProgressFill"),
     moveBudgetBanner: document.getElementById("moveBudgetBanner"),
+    tremorAlertBanner: document.getElementById("tremorAlertBanner"),
     movesPill: document.getElementById("movesPill"),
     movesValue: document.getElementById("movesValue"),
     gameOverModal: document.getElementById("gameOverModal"),
@@ -889,6 +893,7 @@
 
   function showVictoryModal() {
     if (!dom.victoryModal) return;
+    stopTremorLoop();
     const cfg = LEVEL_CONFIG[state.selectedLevel] || LEVEL_CONFIG[1];
     dom.victoryTitle.textContent = `${cfg.name} Complete!`;
     dom.victorySubtitle.textContent =
@@ -911,6 +916,7 @@
   function triggerGameOver() {
     state.locked = true;
     stopSpeedTimer();
+    stopTremorLoop();
     playTone("error");
     addLog("Out of moves! Excavation halted.");
     showFeedback("Out of moves — Game Over!", "error");
@@ -1029,6 +1035,102 @@
     }
   }
 
+  // =========================================
+  // Magnetic Ore Tremor System
+  // =========================================
+  function stopTremorLoop() {
+    if (state.tremorIntervalId) {
+      clearInterval(state.tremorIntervalId);
+      state.tremorIntervalId = null;
+    }
+    if (state.tremorWarnTimeoutId) {
+      clearTimeout(state.tremorWarnTimeoutId);
+      state.tremorWarnTimeoutId = null;
+    }
+    if (state.tremorCountdownId) {
+      clearInterval(state.tremorCountdownId);
+      state.tremorCountdownId = null;
+    }
+    if (dom.tremorAlertBanner) {
+      dom.tremorAlertBanner.classList.add("hidden");
+    }
+    if (dom.abacusFrame) {
+      dom.abacusFrame.classList.remove("tremor-warning");
+    }
+  }
+
+  function triggerMagneticTremor() {
+    if (!state.tremorsEnabled || state.locked || state.mode === "explorer") return;
+    if (dom.mainMenuOverlay && !dom.mainMenuOverlay.classList.contains("hidden")) return;
+
+    if (dom.tremorAlertBanner) {
+      dom.tremorAlertBanner.classList.add("hidden");
+    }
+    if (dom.abacusFrame) {
+      dom.abacusFrame.classList.remove("tremor-warning", "tremor-shake");
+      void dom.abacusFrame.offsetWidth;
+      dom.abacusFrame.classList.add("tremor-shake");
+      setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 420);
+    }
+
+    const r = randInt(0, state.activeRodCount - 1);
+    const curr = state.rods[r];
+    let shift = Math.random() < 0.5 ? 1 : -1;
+    if (curr === 0) shift = 1;
+    if (curr === BEADS_PER_ROD) shift = -1;
+
+    state.rods[r] = clampRodCount(curr + shift);
+    playBeadClack(2);
+    renderAbacus(r);
+
+    const dirWord = shift > 0 ? "+1" : "−1";
+    showFeedback(`Magnetic tremor shifted Row ${r + 1} (${dirWord} bead)!`, "");
+    addLog(`Magnetic tremor shifted R${r + 1} (${dirWord}).`);
+
+    if ((state.mode === "target" || (state.mode === "speed" && state.speedActive)) && getAbacusTotal() === state.targetValue) {
+      handleCorrectAnswer();
+    }
+  }
+
+  function scheduleTremorWarning() {
+    if (!state.tremorsEnabled || state.locked || state.mode === "explorer") return;
+    if (dom.mainMenuOverlay && !dom.mainMenuOverlay.classList.contains("hidden")) return;
+
+    let secondsLeft = 3;
+    if (dom.tremorAlertBanner) {
+      dom.tremorAlertBanner.textContent = `⚠ Magnetic Ore Tremor in ${secondsLeft}s! Brace the rods!`;
+      dom.tremorAlertBanner.classList.remove("hidden");
+    }
+    if (dom.abacusFrame) {
+      dom.abacusFrame.classList.add("tremor-warning");
+    }
+
+    if (state.tremorCountdownId) clearInterval(state.tremorCountdownId);
+    state.tremorCountdownId = setInterval(() => {
+      secondsLeft -= 1;
+      if (secondsLeft > 0 && dom.tremorAlertBanner) {
+        dom.tremorAlertBanner.textContent = `⚠ Magnetic Ore Tremor in ${secondsLeft}s! Brace the rods!`;
+      } else {
+        clearInterval(state.tremorCountdownId);
+        state.tremorCountdownId = null;
+      }
+    }, 1000);
+
+    if (state.tremorWarnTimeoutId) clearTimeout(state.tremorWarnTimeoutId);
+    state.tremorWarnTimeoutId = setTimeout(() => {
+      triggerMagneticTremor();
+    }, 3000);
+  }
+
+  function startTremorLoop() {
+    stopTremorLoop();
+    if (!state.tremorsEnabled || state.mode === "explorer") return;
+
+    state.tremorIntervalId = setInterval(() => {
+      scheduleTremorWarning();
+    }, 14000);
+  }
+
   // Shaft Collapse (60s) Timer
   function stopSpeedTimer() {
     if (state.speedTimerId) {
@@ -1075,6 +1177,7 @@
   // Mode & Scale Switching
   function setMode(newMode) {
     stopSpeedTimer();
+    stopTremorLoop();
     state.mode = newMode;
     state.locked = false;
 
@@ -1121,6 +1224,7 @@
       startSpeedRound();
     }
     updateLevelProgressUI();
+    startTremorLoop();
   }
 
   function setScale(newScale) {
@@ -1147,6 +1251,7 @@
 
   function showMenu(showLevels = false) {
     stopSpeedTimer();
+    stopTremorLoop();
     dom.mainMenuOverlay.classList.remove("hidden");
     dom.menuStatusMsg.textContent = "";
     dom.menuPrimaryView.classList.toggle("hidden", showLevels);
