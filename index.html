@@ -254,6 +254,7 @@
 
           <div class="card-header">
             <span class="card-eyebrow" id="challengeEyebrow">FREE SURVEY</span>
+            <span class="tremor-badge off" id="tremorBadge">TREMORS: OFF</span>
             <span class="timer-pill hidden" id="timerPill">60s</span>
           </div>
           <div class="challenge-prompt" id="challengePrompt">
@@ -262,6 +263,9 @@
           <p class="challenge-hint" id="challengeHint">
             Slide glowing crystal beads left to attune the ancient lock. Each rod holds 5 Deep Cobalt + 5 Moonstone beads.
           </p>
+          <div class="tutorial-banner hidden" id="tutorialBanner">
+            <strong>How to Slide &amp; Balance:</strong> Drag or click beads <em>left</em> to add to the active total, and slide them <em>right</em> to subtract. Balance both columns to match the target sum!
+          </div>
           <div class="level-progress-wrap hidden" id="levelProgressWrap">
             <div class="level-progress-meta">
               <span id="levelProgressLabel">Level Progress</span>
@@ -392,6 +396,39 @@
       <div class="modal-footer gameover-actions">
         <button type="button" class="btn btn-ghost" id="gameOverMenuBtn">Main Menu</button>
         <button type="button" class="btn btn-primary" id="retryLevelBtn">↺ Retry Level</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Completion / Victory Modal -->
+  <div class="modal-backdrop hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card victory-card">
+      <div class="modal-header">
+        <h2 id="victoryTitle">Level Complete!</h2>
+      </div>
+      <div class="modal-body">
+        <p class="victory-subtitle" id="victorySubtitle">
+          You balanced the cobalt abacus and unlocked all seals!
+        </p>
+        <div class="gameover-stats">
+          <div class="stat-box">
+            <span class="stat-label">Cobalt Ore</span>
+            <span class="stat-num" id="vicScoreValue">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Moves Left</span>
+            <span class="stat-num" id="vicMovesValue">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Best Delve</span>
+            <span class="stat-num" id="vicBestValue">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer gameover-actions">
+        <button type="button" class="btn btn-ghost" id="victoryMenuBtn">Main Menu</button>
+        <button type="button" class="btn btn-secondary" id="victoryReplayBtn">↺ Replay</button>
+        <button type="button" class="btn btn-primary" id="nextLevelBtn">Next Level ▶</button>
       </div>
     </div>
   </div>

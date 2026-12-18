@@ -19,23 +19,26 @@
   ];
 
   const LEVEL_CONFIG = {
-    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", maxTarget: 25, moveBudget: 12 },
-    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", maxTarget: 100, moveBudget: 16 },
-    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", maxTarget: 100, moveBudget: 18 },
-    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", maxTarget: 9999, moveBudget: 22 },
-    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", maxTarget: 100, moveBudget: 32 },
-    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", maxTarget: 100, moveBudget: null },
+    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", minTarget: 3, maxTarget: 16, moveBudget: 12, rodCount: 2, goal: 3, tremorsEnabled: false },
+    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", minTarget: 10, maxTarget: 100, moveBudget: 16, rodCount: 10, goal: 5, tremorsEnabled: true },
+    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", minTarget: 5, maxTarget: 100, moveBudget: 18, rodCount: 10, goal: 5, tremorsEnabled: true },
+    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", minTarget: 10, maxTarget: 9999, moveBudget: 22, rodCount: 10, goal: 5, tremorsEnabled: true },
+    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", minTarget: 5, maxTarget: 100, moveBudget: 32, rodCount: 10, goal: 5, tremorsEnabled: true },
+    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", minTarget: 1, maxTarget: 100, moveBudget: null, rodCount: 10, goal: 5, tremorsEnabled: false },
   };
 
   // Application State
   const state = {
     rods: new Array(ROD_COUNT).fill(0),
+    activeRodCount: ROD_COUNT,
+    tremorsEnabled: false,
     scale: "counting", // "counting" | "place"
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
     selectedLevel: 1,
     levelMaxTarget: null,
+    levelMinTarget: 1,
     levelProgress: 0,
-    levelGoal: 5,
+    levelGoal: 3,
     moveBudget: null,
     movesLeft: null,
     soundEnabled: true,
@@ -83,8 +86,10 @@
     gotItBtn: document.getElementById("gotItBtn"),
     modeTabs: document.querySelectorAll(".mode-tab"),
     challengeEyebrow: document.getElementById("challengeEyebrow"),
+    tremorBadge: document.getElementById("tremorBadge"),
     challengePrompt: document.getElementById("challengePrompt"),
     challengeHint: document.getElementById("challengeHint"),
+    tutorialBanner: document.getElementById("tutorialBanner"),
     challengeActions: document.getElementById("challengeActions"),
     checkAnswerBtn: document.getElementById("checkAnswerBtn"),
     skipChallengeBtn: document.getElementById("skipChallengeBtn"),
@@ -102,6 +107,15 @@
     goBestValue: document.getElementById("goBestValue"),
     retryLevelBtn: document.getElementById("retryLevelBtn"),
     gameOverMenuBtn: document.getElementById("gameOverMenuBtn"),
+    victoryModal: document.getElementById("victoryModal"),
+    victoryTitle: document.getElementById("victoryTitle"),
+    victorySubtitle: document.getElementById("victorySubtitle"),
+    vicScoreValue: document.getElementById("vicScoreValue"),
+    vicMovesValue: document.getElementById("vicMovesValue"),
+    vicBestValue: document.getElementById("vicBestValue"),
+    nextLevelBtn: document.getElementById("nextLevelBtn"),
+    victoryReplayBtn: document.getElementById("victoryReplayBtn"),
+    victoryMenuBtn: document.getElementById("victoryMenuBtn"),
     timerPill: document.getElementById("timerPill"),
     chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
@@ -565,7 +579,7 @@
 
   function getAbacusTotal() {
     let total = 0;
-    for (let r = 0; r < ROD_COUNT; r++) {
+    for (let r = 0; r < state.activeRodCount; r++) {
       total += getColumnValue(r);
     }
     return total;
@@ -619,6 +633,11 @@
       const labelEl = document.getElementById(`rodLabel-${r}`);
       const countEl = document.getElementById(`rodCount-${r}`);
       const targetEl = document.getElementById(`rodTarget-${r}`);
+      const rowEl = labelEl ? labelEl.parentElement : null;
+
+      if (rowEl) {
+        rowEl.classList.toggle("hidden", r >= state.activeRodCount);
+      }
 
       labelEl.textContent = state.scale === "counting" ? `R${r + 1}` : `×${PLACE_LABELS[r]}`;
       countEl.textContent = formatColumnValue(colValue);
@@ -668,7 +687,7 @@
     dom.abacusValue.textContent = total.toLocaleString("en-US");
 
     if (state.scale === "counting") {
-      dom.scaleTag.textContent = "MAX 100";
+      dom.scaleTag.textContent = `MAX ${state.activeRodCount * BEADS_PER_ROD}`;
       const tens = Math.floor(total / 10);
       const ones = total % 10;
       dom.readoutBreakdown.textContent = `${tens} ${tens === 1 ? "ten" : "tens"} + ${ones} ${ones === 1 ? "one" : "ones"}`;
@@ -722,11 +741,13 @@
 
   function generateTargetChallenge() {
     if (state.scale === "counting") {
-      const cap = state.levelMaxTarget || 100;
-      const maxVal = state.mode === "speed" ? cap : Math.min(cap, 25 + state.streak * 10);
-      let next = randInt(1, maxVal);
+      const maxPossible = state.activeRodCount * BEADS_PER_ROD;
+      const cap = Math.min(maxPossible, state.levelMaxTarget || maxPossible);
+      const minVal = Math.min(cap, state.levelMinTarget || 1);
+      const maxVal = state.mode === "speed" ? cap : Math.min(cap, Math.max(minVal, 16 + state.streak * 10));
+      let next = randInt(minVal, maxVal);
       if (next === getAbacusTotal()) {
-        next = (next % maxVal) + 1;
+        next = minVal + ((next - minVal + 1) % (maxVal - minVal + 1));
       }
       state.targetValue = next;
       state.promptText = `Attune to ${next}`;
@@ -787,12 +808,33 @@
 
   function hasExactColumnMatch() {
     if (state.targetValue === null) return false;
-    for (let r = 0; r < ROD_COUNT; r++) {
+    for (let r = 0; r < state.activeRodCount; r++) {
       if (getColumnValue(r) !== (state.targetColumns[r] || 0)) {
         return false;
       }
     }
     return true;
+  }
+
+  function showVictoryModal() {
+    if (!dom.victoryModal) return;
+    const cfg = LEVEL_CONFIG[state.selectedLevel] || LEVEL_CONFIG[1];
+    dom.victoryTitle.textContent = `${cfg.name} Complete!`;
+    dom.victorySubtitle.textContent =
+      state.selectedLevel === 1
+        ? "Great job! You mastered the two-column cobalt abacus and unlocked all beginner seals."
+        : "All ancient seals unlocked! Ready to descend deeper into the mine.";
+    dom.vicScoreValue.textContent = String(state.score);
+    dom.vicMovesValue.textContent = state.movesLeft !== null ? String(state.movesLeft) : "∞";
+    dom.vicBestValue.textContent = String(state.best);
+    dom.nextLevelBtn.classList.toggle("hidden", state.selectedLevel >= 5 || state.selectedLevel === 0);
+    dom.victoryModal.classList.remove("hidden");
+  }
+
+  function hideVictoryModal() {
+    if (dom.victoryModal) {
+      dom.victoryModal.classList.add("hidden");
+    }
   }
 
   function triggerGameOver() {
@@ -865,17 +907,12 @@
     }
 
     setTimeout(() => {
-      state.locked = false;
       if (levelCompleted) {
-        state.levelProgress = 0;
-        const nextLevel = state.selectedLevel >= 1 && state.selectedLevel < 5 ? state.selectedLevel + 1 : state.selectedLevel;
-        if (nextLevel !== state.selectedLevel) {
-          launchLevel(nextLevel);
-          return;
-        }
-        updateLevelProgressUI();
+        showVictoryModal();
+        return;
       }
 
+      state.locked = false;
       if (state.mode === "target") {
         resetBeads(true);
         generateTargetChallenge();
@@ -900,6 +937,12 @@
       state.streak = 0;
       updateStatsUI();
       playTone("error");
+      if (state.tremorsEnabled && dom.abacusFrame) {
+        dom.abacusFrame.classList.remove("tremor-shake");
+        void dom.abacusFrame.offsetWidth;
+        dom.abacusFrame.classList.add("tremor-shake");
+        setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 400);
+      }
       const diff = Math.abs(state.targetValue - current).toLocaleString("en-US");
       const directionHint =
         current < state.targetValue
@@ -1043,18 +1086,39 @@
     dom.mainMenuOverlay.classList.add("hidden");
   }
 
+  function updateLevelEnvironmentUI() {
+    if (dom.tutorialBanner) {
+      const showTutorial = state.selectedLevel === 1 && state.mode === "target";
+      dom.tutorialBanner.classList.toggle("hidden", !showTutorial);
+    }
+    if (dom.tremorBadge) {
+      dom.tremorBadge.textContent = state.tremorsEnabled ? "TREMORS: ACTIVE" : "TREMORS: OFF";
+      dom.tremorBadge.classList.toggle("on", state.tremorsEnabled);
+      dom.tremorBadge.classList.toggle("off", !state.tremorsEnabled);
+    }
+  }
+
   function selectLevel(levelId) {
     const cfg = LEVEL_CONFIG[levelId] || LEVEL_CONFIG[1];
     state.selectedLevel = levelId;
     state.levelMaxTarget = cfg.maxTarget;
+    state.levelMinTarget = cfg.minTarget || 1;
+    state.activeRodCount = cfg.rodCount || ROD_COUNT;
+    state.levelGoal = cfg.goal || 5;
+    state.tremorsEnabled = Boolean(cfg.tremorsEnabled);
     dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
     dom.levelCards.forEach((card) => {
       card.classList.toggle("active", Number(card.dataset.level) === levelId);
     });
+    updateLevelEnvironmentUI();
   }
 
   function launchLevel(levelId) {
     const cfg = LEVEL_CONFIG[levelId] || LEVEL_CONFIG[1];
+    hideVictoryModal();
+    hideGameOverModal();
+    state.levelProgress = 0;
+    state.locked = false;
     selectLevel(levelId);
     hideMenu();
 
@@ -1066,6 +1130,7 @@
 
     resetBeads(true);
     setMode(cfg.mode);
+    updateLevelEnvironmentUI();
     playBeadClack(2);
     addLog(`Started ${cfg.name}.`);
   }
@@ -1143,6 +1208,23 @@
         showMenu(false);
       });
     }
+    if (dom.nextLevelBtn) {
+      dom.nextLevelBtn.addEventListener("click", () => {
+        const nextLevel = Math.min(5, (state.selectedLevel || 1) + 1);
+        launchLevel(nextLevel);
+      });
+    }
+    if (dom.victoryReplayBtn) {
+      dom.victoryReplayBtn.addEventListener("click", () => {
+        launchLevel(state.selectedLevel || 1);
+      });
+    }
+    if (dom.victoryMenuBtn) {
+      dom.victoryMenuBtn.addEventListener("click", () => {
+        hideVictoryModal();
+        showMenu(false);
+      });
+    }
     dom.scaleCountingBtn.addEventListener("click", () => setScale("counting"));
     dom.scalePlaceBtn.addEventListener("click", () => setScale("place"));
     dom.soundToggleBtn.addEventListener("click", toggleSound);
@@ -1155,8 +1237,15 @@
 
     dom.modeTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
+        const mode = tab.dataset.mode;
         state.levelMaxTarget = null;
-        setMode(tab.dataset.mode);
+        state.levelMinTarget = 1;
+        state.activeRodCount = mode === "target" && state.selectedLevel === 1 ? 2 : ROD_COUNT;
+        state.tremorsEnabled = mode !== "explorer" && state.selectedLevel !== 1;
+        state.levelProgress = 0;
+        setMode(mode);
+        updateLevelEnvironmentUI();
+        renderAbacus();
       });
     });
 
