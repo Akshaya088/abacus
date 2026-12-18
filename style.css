@@ -278,6 +278,50 @@ body {
 .ore-dot { color: #60a5fa; text-shadow: 0 0 8px #3b82f6; }
 .streak-dot { color: #fbbf24; }
 .best-dot { color: #34d399; }
+.moves-dot { color: #38bdf8; }
+
+.resource-pill.low-warn {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(120, 53, 15, 0.45);
+}
+
+.resource-pill.low-warn .res-val { color: #fde68a; }
+
+.resource-pill.critical-warn {
+  border-color: rgba(248, 113, 113, 0.85);
+  background: rgba(127, 29, 29, 0.52);
+  animation: movePulse 0.9s ease-in-out infinite alternate;
+}
+
+.resource-pill.critical-warn .res-val { color: #fecaca; }
+
+@keyframes movePulse {
+  0% { box-shadow: 0 0 6px rgba(248, 113, 113, 0.35); }
+  100% { box-shadow: 0 0 16px rgba(248, 113, 113, 0.75); }
+}
+
+.move-budget-banner {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(8, 20, 51, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: var(--cobalt-300);
+}
+
+.move-budget-banner.low-warn {
+  background: rgba(120, 53, 15, 0.45);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.move-budget-banner.critical-warn {
+  background: rgba(127, 29, 29, 0.52);
+  border-color: rgba(248, 113, 113, 0.8);
+  color: #fecaca;
+}
 
 .res-label {
   display: block;
@@ -950,6 +994,53 @@ body {
   margin-top: 18px;
   display: flex;
   justify-content: flex-end;
+}
+
+.gameover-card {
+  border-color: rgba(248, 113, 113, 0.55);
+  box-shadow: 0 0 42px rgba(239, 68, 68, 0.25), 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+
+.gameover-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+
+.gameover-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.gameover-stats .stat-box {
+  background: rgba(4, 10, 26, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.gameover-stats .stat-label {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gameover-stats .stat-num {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.gameover-actions {
+  gap: 10px;
 }
 
 /* =========================================

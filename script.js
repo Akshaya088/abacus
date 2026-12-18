@@ -19,12 +19,12 @@
   ];
 
   const LEVEL_CONFIG = {
-    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", maxTarget: 25 },
-    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", maxTarget: 100 },
-    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", maxTarget: 100 },
-    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", maxTarget: 9999 },
-    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", maxTarget: 100 },
-    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", maxTarget: 100 },
+    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", maxTarget: 25, moveBudget: 12 },
+    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", maxTarget: 100, moveBudget: 16 },
+    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", maxTarget: 100, moveBudget: 18 },
+    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", maxTarget: 9999, moveBudget: 22 },
+    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", maxTarget: 100, moveBudget: 32 },
+    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", maxTarget: 100, moveBudget: null },
   };
 
   // Application State
@@ -36,6 +36,8 @@
     levelMaxTarget: null,
     levelProgress: 0,
     levelGoal: 5,
+    moveBudget: null,
+    movesLeft: null,
     soundEnabled: true,
     score: 0,
     streak: 0,
@@ -90,6 +92,16 @@
     levelProgressLabel: document.getElementById("levelProgressLabel"),
     levelProgressText: document.getElementById("levelProgressText"),
     levelProgressFill: document.getElementById("levelProgressFill"),
+    moveBudgetBanner: document.getElementById("moveBudgetBanner"),
+    movesPill: document.getElementById("movesPill"),
+    movesValue: document.getElementById("movesValue"),
+    gameOverModal: document.getElementById("gameOverModal"),
+    gameOverReason: document.getElementById("gameOverReason"),
+    goScoreValue: document.getElementById("goScoreValue"),
+    goChamberValue: document.getElementById("goChamberValue"),
+    goBestValue: document.getElementById("goBestValue"),
+    retryLevelBtn: document.getElementById("retryLevelBtn"),
+    gameOverMenuBtn: document.getElementById("gameOverMenuBtn"),
     timerPill: document.getElementById("timerPill"),
     chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
@@ -259,6 +271,39 @@
     }
   }
 
+  function initMoveBudget(budget) {
+    state.moveBudget = budget;
+    state.movesLeft = budget;
+    updateMovesUI();
+  }
+
+  function updateMovesUI() {
+    if (!dom.movesValue || !dom.movesPill || !dom.moveBudgetBanner) return;
+
+    if (state.mode === "explorer" || state.movesLeft === null) {
+      dom.movesValue.textContent = "∞";
+      dom.movesPill.classList.remove("low-warn", "critical-warn");
+      dom.moveBudgetBanner.classList.add("hidden");
+      return;
+    }
+
+    dom.movesValue.textContent = String(state.movesLeft);
+    dom.movesPill.classList.remove("low-warn", "critical-warn");
+    dom.moveBudgetBanner.classList.remove("hidden", "low-warn", "critical-warn");
+
+    if (state.movesLeft <= 2) {
+      dom.movesPill.classList.add("critical-warn");
+      dom.moveBudgetBanner.classList.add("critical-warn");
+      dom.moveBudgetBanner.textContent = `⚠ CRITICAL: ${state.movesLeft} ${state.movesLeft === 1 ? "move" : "moves"} left!`;
+    } else if (state.movesLeft <= 4) {
+      dom.movesPill.classList.add("low-warn");
+      dom.moveBudgetBanner.classList.add("low-warn");
+      dom.moveBudgetBanner.textContent = `⚠ Low Move Budget: ${state.movesLeft} moves remaining`;
+    } else {
+      dom.moveBudgetBanner.textContent = `Move Budget: ${state.movesLeft} / ${state.moveBudget} moves remaining`;
+    }
+  }
+
   function updateStatsUI() {
     const newChamber = Math.floor(state.score / 50) + 1;
     if (newChamber > state.chamber) {
@@ -363,13 +408,20 @@
     }
 
     state.rods[rodIndex] = clamped;
+    if (state.mode !== "explorer" && state.movesLeft !== null) {
+      state.movesLeft = Math.max(0, state.movesLeft - 1);
+      updateMovesUI();
+    }
     playBeadClack(delta);
     renderAbacus(rodIndex);
 
-    if (state.mode === "target" || (state.mode === "speed" && state.speedActive)) {
-      if (getAbacusTotal() === state.targetValue) {
-        handleCorrectAnswer();
-      }
+    const matched =
+      (state.mode === "target" || (state.mode === "speed" && state.speedActive)) &&
+      getAbacusTotal() === state.targetValue;
+
+    if (matched) {
+      handleCorrectAnswer();
+      return;
     }
   }
 
@@ -875,6 +927,7 @@
     showFeedback("", "");
 
     if (newMode === "explorer") {
+      initMoveBudget(null);
       state.targetValue = null;
       state.targetColumns = new Array(ROD_COUNT).fill(0);
       renderAbacus();
@@ -884,18 +937,24 @@
         "Slide glowing crystal beads left to attune the ancient lock. Each rod holds 5 Deep Cobalt + 5 Moonstone beads.";
       dom.challengeActions.classList.add("hidden");
     } else if (newMode === "target") {
+      const cfg = LEVEL_CONFIG[state.selectedLevel];
+      initMoveBudget(cfg && cfg.mode === "target" ? cfg.moveBudget : 15);
       dom.challengeEyebrow.textContent = "VEIN LOCK";
       dom.challengeActions.classList.remove("hidden");
       dom.checkAnswerBtn.textContent = "Engage Lock";
       resetBeads(true);
       generateTargetChallenge();
     } else if (newMode === "arithmetic") {
+      const cfg = LEVEL_CONFIG[state.selectedLevel];
+      initMoveBudget(cfg && cfg.mode === "arithmetic" ? cfg.moveBudget : 18);
       dom.challengeEyebrow.textContent = "ORE SMELTING";
       dom.challengeActions.classList.remove("hidden");
       dom.checkAnswerBtn.textContent = "Engage Lock";
       resetBeads(true);
       generateArithmeticChallenge();
     } else if (newMode === "speed") {
+      const cfg = LEVEL_CONFIG[state.selectedLevel];
+      initMoveBudget(cfg && cfg.mode === "speed" ? cfg.moveBudget : 32);
       dom.challengeEyebrow.textContent = "SHAFT COLLAPSE";
       dom.challengeActions.classList.remove("hidden");
       startSpeedRound();

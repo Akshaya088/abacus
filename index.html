@@ -162,6 +162,13 @@
             <span class="res-val" id="bestValue">0</span>
           </div>
         </div>
+        <div class="resource-pill" id="movesPill">
+          <span class="res-icon moves-dot" aria-hidden="true">⇄</span>
+          <div>
+            <span class="res-label">MOVES</span>
+            <span class="res-val" id="movesValue">∞</span>
+          </div>
+        </div>
       </div>
 
       <div class="topbar-controls">
@@ -264,6 +271,7 @@
               <div class="level-progress-fill" id="levelProgressFill" style="width: 0%"></div>
             </div>
           </div>
+          <div class="move-budget-banner hidden" id="moveBudgetBanner" aria-live="polite"></div>
           <div class="challenge-actions hidden" id="challengeActions">
             <button type="button" class="btn btn-primary" id="checkAnswerBtn">Engage Lock</button>
             <button type="button" class="btn btn-ghost" id="skipChallengeBtn">Bypass</button>
@@ -352,6 +360,38 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" id="gotItBtn">Return to Cavern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="modal-card gameover-card">
+      <div class="modal-header">
+        <h2 id="gameOverTitle">Excavation Halted — Out of Moves</h2>
+      </div>
+      <div class="modal-body">
+        <p class="gameover-subtitle" id="gameOverReason">
+          Your move budget reached zero before unlocking the cobalt seal.
+        </p>
+        <div class="gameover-stats">
+          <div class="stat-box">
+            <span class="stat-label">Cobalt Ore</span>
+            <span class="stat-num" id="goScoreValue">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Depth</span>
+            <span class="stat-num" id="goChamberValue">CH-1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Best Delve</span>
+            <span class="stat-num" id="goBestValue">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer gameover-actions">
+        <button type="button" class="btn btn-ghost" id="gameOverMenuBtn">Main Menu</button>
+        <button type="button" class="btn btn-primary" id="retryLevelBtn">↺ Retry Level</button>
       </div>
     </div>
   </div>
