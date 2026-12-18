@@ -1509,9 +1509,74 @@
     if (state.soundEnabled) playBeadClack(1);
   }
 
+  function renderLevelSelectionUI() {
+    dom.levelCards.forEach((card) => {
+      const lvl = Number(card.dataset.level);
+      const unlocked = isLevelUnlocked(lvl);
+      const completed = lvl >= 1 && isLevelCompleted(lvl);
+      const badge = card.querySelector(".level-status-badge");
+      const actionsWrap = card.querySelector(".level-card-actions");
+
+      card.classList.toggle("is-locked", !unlocked);
+      card.classList.toggle("is-completed", completed);
+      card.classList.toggle("active", lvl === state.selectedLevel);
+      card.setAttribute("aria-disabled", String(!unlocked));
+
+      if (badge) {
+        badge.className = "level-status-badge";
+        if (lvl === 0) {
+          badge.textContent = "∞ OPEN";
+          badge.classList.add("status-unlocked");
+        } else if (completed) {
+          badge.textContent = "✓ COMPLETED";
+          badge.classList.add("status-completed");
+        } else if (unlocked) {
+          badge.textContent = "◈ UNLOCKED";
+          badge.classList.add("status-unlocked");
+        } else {
+          badge.textContent = "🔒 LOCKED";
+          badge.classList.add("status-locked");
+        }
+      }
+
+      if (actionsWrap) {
+        if (completed) {
+          actionsWrap.classList.remove("hidden");
+          actionsWrap.innerHTML = "";
+
+          const replayBtn = document.createElement("button");
+          replayBtn.type = "button";
+          replayBtn.className = "level-action-btn";
+          replayBtn.textContent = "↺ Replay";
+          replayBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            launchLevel(lvl);
+          });
+
+          const continueBtn = document.createElement("button");
+          continueBtn.type = "button";
+          continueBtn.className = "level-action-btn continue";
+          const nextLvl = lvl < 5 ? lvl + 1 : 0;
+          continueBtn.textContent = lvl < 5 ? "▶ Continue" : "▶ Sandbox";
+          continueBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            launchLevel(nextLvl);
+          });
+
+          actionsWrap.appendChild(replayBtn);
+          actionsWrap.appendChild(continueBtn);
+        } else {
+          actionsWrap.classList.add("hidden");
+          actionsWrap.innerHTML = "";
+        }
+      }
+    });
+  }
+
   function showMenu(showLevels = false) {
     stopSpeedTimer();
     stopTremorLoop();
+    renderLevelSelectionUI();
     dom.mainMenuOverlay.classList.remove("hidden");
     dom.menuStatusMsg.textContent = "";
     dom.menuPrimaryView.classList.toggle("hidden", showLevels);
@@ -1567,10 +1632,8 @@
     state.magneticCondition = "normal";
     state.advancedTremors = Boolean(cfg.advancedTremors);
     state.requireExactColumns = Boolean(cfg.requireExactColumns);
-    dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
-    dom.levelCards.forEach((card) => {
-      card.classList.toggle("active", Number(card.dataset.level) === levelId);
-    });
+    dom.menuSelectedInfo.textContent = `Unlocked: ${state.progression.completedLevels.length}/5 Cleared • ${cfg.name}`;
+    renderLevelSelectionUI();
     updateLevelEnvironmentUI();
   }
 
@@ -1647,11 +1710,22 @@
     dom.menuRestartBtn.addEventListener("click", () => restartExpedition(true));
 
     dom.levelCards.forEach((card) => {
-      card.addEventListener("click", () => {
+      const handleSelect = () => {
         const lvl = Number(card.dataset.level);
+        if (!isLevelUnlocked(lvl)) {
+          playTone("error");
+          return;
+        }
         dom.menuPrimaryView.classList.remove("hidden");
         dom.levelSelectView.classList.add("hidden");
         launchLevel(lvl);
+      };
+      card.addEventListener("click", handleSelect);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleSelect();
+        }
       });
     });
 
