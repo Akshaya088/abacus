@@ -473,24 +473,49 @@
     }
   }
 
-  function getAbacusTotal() {
+  function getColumnValue(rodIndex) {
+    const count = clampRodCount(state.rods[rodIndex]);
     if (state.scale === "counting") {
-      return state.rods.reduce((sum, count) => sum + count, 0);
+      return count;
     }
-    return state.rods.reduce((sum, count, idx) => {
-      const power = ROD_COUNT - 1 - idx;
-      return sum + count * Math.pow(10, power);
-    }, 0);
+    const power = ROD_COUNT - 1 - rodIndex;
+    return count * Math.pow(10, power);
   }
 
-  function renderAbacus() {
+  function formatColumnValue(val) {
+    if (val >= 1e9) return `${(val / 1e9).toFixed(val % 1e9 === 0 ? 0 : 1)}B`;
+    if (val >= 1e6) return `${(val / 1e6).toFixed(val % 1e6 === 0 ? 0 : 1)}M`;
+    if (val >= 1e3) return `${(val / 1e3).toFixed(val % 1e3 === 0 ? 0 : 1)}K`;
+    return String(val);
+  }
+
+  function getAbacusTotal() {
+    let total = 0;
+    for (let r = 0; r < ROD_COUNT; r++) {
+      total += getColumnValue(r);
+    }
+    return total;
+  }
+
+  function renderAbacus(updatedRod = -1) {
+    sanitizeAbacusState();
+
     for (let r = 0; r < ROD_COUNT; r++) {
       const activeCount = state.rods[r];
+      const colValue = getColumnValue(r);
       const labelEl = document.getElementById(`rodLabel-${r}`);
       const countEl = document.getElementById(`rodCount-${r}`);
 
       labelEl.textContent = state.scale === "counting" ? `R${r + 1}` : `×${PLACE_LABELS[r]}`;
-      countEl.textContent = String(activeCount);
+      countEl.textContent = formatColumnValue(colValue);
+      countEl.title = `Column ${r + 1} value: ${colValue.toLocaleString("en-US")}`;
+
+      if (r === updatedRod) {
+        countEl.classList.remove("updated");
+        void countEl.offsetWidth;
+        countEl.classList.add("updated");
+        setTimeout(() => countEl.classList.remove("updated"), 260);
+      }
 
       const beads = dom.rodsContainer.querySelectorAll(`.bead[data-rod="${r}"]`);
       beads.forEach((bead, b) => {
