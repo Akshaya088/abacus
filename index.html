@@ -229,10 +229,15 @@
           class="icon-btn"
           id="soundToggleBtn"
           aria-pressed="true"
-          title="Toggle relic sound effects"
+          title="Mute / Unmute all audio"
         >
           <span class="sound-icon" aria-hidden="true">🔊</span>
           <span class="btn-label">Audio</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="settingsBtn" title="Audio Settings">
+          <span aria-hidden="true">⚙</span>
+          <span class="btn-label">Settings</span>
         </button>
 
         <button type="button" class="icon-btn" id="helpBtn" title="Expedition Codex">
@@ -495,6 +500,39 @@
         <button type="button" class="btn btn-ghost" id="pauseMenuBtn">Main Menu</button>
         <button type="button" class="btn btn-secondary" id="pauseRestartBtn">↺ Restart</button>
         <button type="button" class="btn btn-primary" id="resumeBtn">▶ Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">⚙ Audio &amp; Sound Settings</h2>
+        <button type="button" class="modal-close" id="closeSettingsBtn" aria-label="Close settings">&times;</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="setting-row">
+          <label for="volumeSlider" class="setting-label">
+            Master Volume <span id="volumeReadout" class="setting-val">75%</span>
+          </label>
+          <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="75" />
+        </div>
+        <div class="setting-row split">
+          <span class="setting-label">Cavern Background Music</span>
+          <button type="button" class="btn btn-secondary" id="musicToggleBtn" aria-pressed="true">
+            🎵 Music: ON
+          </button>
+        </div>
+        <div class="setting-row split">
+          <span class="setting-label">Mute All Audio</span>
+          <button type="button" class="btn btn-ghost" id="settingsMuteBtn" aria-pressed="false">
+            🔊 Unmuted
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="saveSettingsBtn">Done</button>
       </div>
     </div>
   </div>

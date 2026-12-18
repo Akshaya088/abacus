@@ -5,6 +5,7 @@
   const BEADS_PER_ROD = 10;
   const BEST_SCORE_KEY = "g1573_cobalt_best_score";
   const PROGRESSION_KEY = "g1573_cobalt_progression_v1";
+  const AUDIO_SETTINGS_KEY = "g1573_audio_settings_v1";
 
   const PLACE_LABELS = [
     "1B",
@@ -127,6 +128,8 @@
     moveBudget: null,
     movesLeft: null,
     soundEnabled: true,
+    musicEnabled: true,
+    volume: 75,
     score: 0,
     streak: 0,
     chamber: 1,
@@ -215,6 +218,14 @@
     hudLevelValue: document.getElementById("hudLevelValue"),
     hudTargetSum: document.getElementById("hudTargetSum"),
     hudCurrentSum: document.getElementById("hudCurrentSum"),
+    settingsBtn: document.getElementById("settingsBtn"),
+    settingsModal: document.getElementById("settingsModal"),
+    closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    saveSettingsBtn: document.getElementById("saveSettingsBtn"),
+    volumeSlider: document.getElementById("volumeSlider"),
+    volumeReadout: document.getElementById("volumeReadout"),
+    musicToggleBtn: document.getElementById("musicToggleBtn"),
+    settingsMuteBtn: document.getElementById("settingsMuteBtn"),
     timerPill: document.getElementById("timerPill"),
     chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
@@ -393,15 +404,81 @@
   }
 
   // =========================================
-  // Web Audio Synthesizer for Relic Clacks
+  // Complete Web Audio Engine (BGM + All SFX)
   // =========================================
   let audioCtx = null;
+  let masterGain = null;
+  let sfxGain = null;
+  let musicGain = null;
+  let bgmIntervalId = null;
+  let bgmStep = 0;
+
+  function loadAudioSettings() {
+    try {
+      const raw = localStorage.getItem(AUDIO_SETTINGS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.soundEnabled === "boolean") state.soundEnabled = parsed.soundEnabled;
+      if (typeof parsed.musicEnabled === "boolean") state.musicEnabled = parsed.musicEnabled;
+      if (Number.isFinite(parsed.volume)) state.volume = Math.max(0, Math.min(100, parsed.volume));
+    } catch (_) {}
+  }
+
+  function saveAudioSettings() {
+    try {
+      localStorage.setItem(
+        AUDIO_SETTINGS_KEY,
+        JSON.stringify({
+          soundEnabled: state.soundEnabled,
+          musicEnabled: state.musicEnabled,
+          volume: state.volume,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function applyAudioGains() {
+    if (!audioCtx || !masterGain || !sfxGain || !musicGain) return;
+    const vol = state.soundEnabled ? state.volume / 100 : 0;
+    masterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.02);
+    sfxGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.02);
+    musicGain.gain.setTargetAtTime(state.musicEnabled ? 0.28 : 0, audioCtx.currentTime, 0.04);
+  }
+
+  function syncAudioUI() {
+    if (dom.soundToggleBtn) {
+      dom.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+      const icon = dom.soundToggleBtn.querySelector(".sound-icon");
+      if (icon) icon.textContent = state.soundEnabled ? "🔊" : "🔇";
+    }
+    if (dom.menuSoundBtn) {
+      dom.menuSoundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+      dom.menuSoundBtn.textContent = state.soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    }
+    if (dom.volumeSlider) dom.volumeSlider.value = String(state.volume);
+    if (dom.volumeReadout) dom.volumeReadout.textContent = `${state.volume}%`;
+    if (dom.musicToggleBtn) {
+      dom.musicToggleBtn.setAttribute("aria-pressed", String(state.musicEnabled));
+      dom.musicToggleBtn.textContent = state.musicEnabled ? "🎵 Music: ON" : "🔇 Music: OFF";
+    }
+    if (dom.settingsMuteBtn) {
+      dom.settingsMuteBtn.setAttribute("aria-pressed", String(!state.soundEnabled));
+      dom.settingsMuteBtn.textContent = state.soundEnabled ? "🔊 Unmuted" : "🔇 Muted";
+    }
+  }
 
   function ensureAudioContext() {
     if (!audioCtx) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
         audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        sfxGain = audioCtx.createGain();
+        musicGain = audioCtx.createGain();
+        sfxGain.connect(masterGain);
+        musicGain.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        applyAudioGains();
       }
     }
     if (audioCtx && audioCtx.state === "suspended") {
@@ -409,10 +486,56 @@
     }
   }
 
+  function startBackgroundMusic() {
+    ensureAudioContext();
+    if (!audioCtx || bgmIntervalId) return;
+
+    const scaleNotes = [261.63, 311.13, 392.0, 466.16, 587.33, 392.0, 311.13, 196.0];
+    bgmIntervalId = setInterval(() => {
+      if (!state.soundEnabled || !state.musicEnabled || !audioCtx || audioCtx.state !== "running") return;
+      const now = audioCtx.currentTime;
+      const freq = scaleNotes[bgmStep % scaleNotes.length];
+      bgmStep += 1;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
+
+      osc.connect(gain);
+      gain.connect(musicGain);
+      osc.start(now);
+      osc.stop(now + 1.7);
+    }, 1750);
+  }
+
+  function playButtonClick() {
+    if (!state.soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx || !sfxGain) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.03);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+    osc.connect(gain);
+    gain.connect(sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.04);
+  }
+
   function playBeadClack(count = 1) {
     if (!state.soundEnabled) return;
     ensureAudioContext();
-    if (!audioCtx) return;
+    if (!audioCtx || !sfxGain) return;
 
     const clicks = Math.min(count, 4);
     for (let i = 0; i < clicks; i++) {
@@ -425,11 +548,11 @@
       osc.frequency.setValueAtTime(baseFreq, startTime);
       osc.frequency.exponentialRampToValueAtTime(150, startTime + 0.042);
 
-      gain.gain.setValueAtTime(0.13, startTime);
+      gain.gain.setValueAtTime(0.14, startTime);
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.046);
 
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(sfxGain);
       osc.start(startTime);
       osc.stop(startTime + 0.05);
     }
@@ -438,7 +561,7 @@
   function playTone(type) {
     if (!state.soundEnabled) return;
     ensureAudioContext();
-    if (!audioCtx) return;
+    if (!audioCtx || !sfxGain) return;
 
     const now = audioCtx.currentTime;
     if (type === "success") {
@@ -447,25 +570,75 @@
         const gain = audioCtx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-        gain.gain.setValueAtTime(0.11, now + idx * 0.06);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.06);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(sfxGain);
         osc.start(now + idx * 0.06);
         osc.stop(now + idx * 0.06 + 0.2);
+      });
+    } else if (type === "victory") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.15, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.34);
+        osc.connect(gain);
+        gain.connect(sfxGain);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.36);
       });
     } else if (type === "error") {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(190, now);
-      osc.frequency.linearRampToValueAtTime(140, now + 0.18);
+      osc.frequency.linearRampToValueAtTime(130, now + 0.18);
       gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(sfxGain);
       osc.start(now);
       osc.stop(now + 0.22);
+    } else if (type === "gameover") {
+      [349.23, 311.13, 261.63, 196.0].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.08, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.26);
+        osc.connect(gain);
+        gain.connect(sfxGain);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.28);
+      });
+    } else if (type === "warning") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === "tremor") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(95, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.4);
     }
   }
 
@@ -1125,6 +1298,7 @@
   function showVictoryModal() {
     if (!dom.victoryModal) return;
     stopTremorLoop();
+    playTone("victory");
     const cfg = LEVEL_CONFIG[state.selectedLevel] || LEVEL_CONFIG[1];
     const isFinal = state.selectedLevel === 5;
     const card = dom.victoryModal.querySelector(".victory-card");
@@ -1165,7 +1339,7 @@
     state.locked = true;
     stopSpeedTimer();
     stopTremorLoop();
-    playTone("error");
+    playTone("gameover");
     addLog("Out of moves! Excavation halted.");
     showFeedback("Out of moves — Game Over!", "error");
 
@@ -1381,6 +1555,7 @@
         shiftedRods.push(`R${r + 1} (${shift > 0 ? "+1" : "−1"})`);
       }
       playBeadClack(shiftsCount + 1);
+      playTone("tremor");
       showFeedback(`Magnetic tremor shifted ${shiftedRods.join(", ")}!`, "");
       addLog(`Magnetic tremor shifted ${shiftedRods.join(", ")}.`);
     }
@@ -1402,6 +1577,7 @@
     if (dom.mainMenuOverlay && !dom.mainMenuOverlay.classList.contains("hidden")) return;
 
     let secondsLeft = 3;
+    playTone("warning");
     if (dom.tremorAlertBanner) {
       dom.tremorAlertBanner.textContent = `⚠ Magnetic Ore Tremor in ${secondsLeft}s! Brace the rods!`;
       dom.tremorAlertBanner.classList.remove("hidden");
@@ -1543,15 +1719,32 @@
 
   function toggleSound() {
     state.soundEnabled = !state.soundEnabled;
-    dom.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
-    const icon = dom.soundToggleBtn.querySelector(".sound-icon");
-    if (icon) icon.textContent = state.soundEnabled ? "🔊" : "🔇";
-
-    if (dom.menuSoundBtn) {
-      dom.menuSoundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
-      dom.menuSoundBtn.textContent = state.soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    applyAudioGains();
+    syncAudioUI();
+    saveAudioSettings();
+    if (state.soundEnabled) {
+      startBackgroundMusic();
+      playBeadClack(1);
     }
-    if (state.soundEnabled) playBeadClack(1);
+  }
+
+  function toggleMusic() {
+    state.musicEnabled = !state.musicEnabled;
+    applyAudioGains();
+    syncAudioUI();
+    saveAudioSettings();
+    if (state.soundEnabled && state.musicEnabled) {
+      startBackgroundMusic();
+    }
+  }
+
+  function openSettingsModal() {
+    syncAudioUI();
+    if (dom.settingsModal) dom.settingsModal.classList.remove("hidden");
+  }
+
+  function closeSettingsModal() {
+    if (dom.settingsModal) dom.settingsModal.classList.add("hidden");
   }
 
   function renderLevelSelectionUI() {
@@ -1883,6 +2076,37 @@
     dom.scaleCountingBtn.addEventListener("click", () => setScale("counting"));
     dom.scalePlaceBtn.addEventListener("click", () => setScale("place"));
     dom.soundToggleBtn.addEventListener("click", toggleSound);
+    if (dom.settingsBtn) dom.settingsBtn.addEventListener("click", openSettingsModal);
+    if (dom.closeSettingsBtn) dom.closeSettingsBtn.addEventListener("click", closeSettingsModal);
+    if (dom.saveSettingsBtn) dom.saveSettingsBtn.addEventListener("click", closeSettingsModal);
+    if (dom.settingsModal) {
+      dom.settingsModal.addEventListener("click", (e) => {
+        if (e.target === dom.settingsModal) closeSettingsModal();
+      });
+    }
+    if (dom.volumeSlider) {
+      dom.volumeSlider.addEventListener("input", (e) => {
+        state.volume = Number(e.target.value);
+        applyAudioGains();
+        syncAudioUI();
+        saveAudioSettings();
+      });
+    }
+    if (dom.musicToggleBtn) dom.musicToggleBtn.addEventListener("click", toggleMusic);
+    if (dom.settingsMuteBtn) dom.settingsMuteBtn.addEventListener("click", toggleSound);
+
+    document.addEventListener("pointerdown", () => {
+      if (state.soundEnabled && state.musicEnabled) {
+        startBackgroundMusic();
+      }
+    }, { once: true });
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn && !btn.classList.contains("bead")) {
+        playButtonClick();
+      }
+    });
     dom.helpBtn.addEventListener("click", openHelpModal);
     dom.closeHelpBtn.addEventListener("click", closeHelpModal);
     dom.gotItBtn.addEventListener("click", closeHelpModal);
@@ -1933,7 +2157,9 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !dom.helpModal.classList.contains("hidden")) {
+    if (e.key === "Escape" && dom.settingsModal && !dom.settingsModal.classList.contains("hidden")) {
+        closeSettingsModal();
+      } else if (e.key === "Escape" && !dom.helpModal.classList.contains("hidden")) {
         closeHelpModal();
       } else if (e.key === "Escape" && state.isPaused) {
         resumeGame();
@@ -1946,6 +2172,8 @@
 
   // Initialize App
   function init() {
+    loadAudioSettings();
+    syncAudioUI();
     initCavernParticles();
     buildAbacusBoard();
     renderAbacus();
