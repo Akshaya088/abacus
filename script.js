@@ -300,9 +300,9 @@
 
     let width = 0;
     let height = 0;
+    let rafId = null;
     const motes = [];
     const bursts = [];
-    const MOTE_COUNT = 55;
 
     window.__triggerCobaltBurst = (kind = "answer") => {
       const colors =
@@ -333,15 +333,19 @@
     };
 
     function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
     function createMote(randomY = true) {
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : height + 10,
-        radius: 1.2 + Math.random() * 2.6,
+        radius: 1.2 + Math.random() * 2.4,
         speedY: 0.18 + Math.random() * 0.42,
         driftX: (Math.random() - 0.5) * 0.25,
         alpha: 0.25 + Math.random() * 0.55,
@@ -351,13 +355,19 @@
     }
 
     resize();
-    for (let i = 0; i < MOTE_COUNT; i++) {
+    const targetMotes = width < 640 ? 28 : 55;
+    for (let i = 0; i < targetMotes; i++) {
       motes.push(createMote(true));
     }
 
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
 
     function animate() {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < motes.length; i++) {
@@ -373,10 +383,13 @@
 
         const pulseAlpha = m.alpha * (0.7 + 0.3 * Math.sin(m.phase * 1.5));
         ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius * 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${m.hue}, ${(pulseAlpha * 0.2).toFixed(3)})`;
+        ctx.fill();
+
+        ctx.beginPath();
         ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${m.hue}, ${pulseAlpha.toFixed(3)})`;
-        ctx.shadowColor = `rgba(${m.hue}, 0.85)`;
-        ctx.shadowBlur = 10;
         ctx.fill();
       }
 
@@ -385,23 +398,32 @@
         p.x += p.vx;
         p.y += p.vy;
         p.vy += 0.06;
-        p.alpha -= 0.015;
+        p.alpha -= 0.018;
         if (p.alpha <= 0) {
           bursts.splice(i, 1);
           continue;
         }
         ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.color}, ${(p.alpha * 0.24).toFixed(3)})`;
+        ctx.fill();
+
+        ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${p.color}, ${p.alpha.toFixed(3)})`;
-        ctx.shadowColor = `rgba(${p.color}, 0.9)`;
-        ctx.shadowBlur = 12;
         ctx.fill();
       }
 
-      requestAnimationFrame(animate);
+      rafId = requestAnimationFrame(animate);
     }
 
-    animate();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !rafId) {
+        rafId = requestAnimationFrame(animate);
+      }
+    });
+
+    rafId = requestAnimationFrame(animate);
   }
 
   // =========================================
@@ -2116,6 +2138,16 @@
     }
     if (dom.musicToggleBtn) dom.musicToggleBtn.addEventListener("click", toggleMusic);
     if (dom.settingsMuteBtn) dom.settingsMuteBtn.addEventListener("click", toggleSound);
+
+    if (dom.rodsContainer) {
+      dom.rodsContainer.addEventListener(
+        "touchmove",
+        (e) => {
+          if (activeDrag) e.preventDefault();
+        },
+        { passive: false }
+      );
+    }
 
     document.addEventListener("pointerdown", () => {
       if (state.soundEnabled && state.musicEnabled) {
