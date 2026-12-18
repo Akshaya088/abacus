@@ -423,6 +423,10 @@
       handleCorrectAnswer();
       return;
     }
+
+    if (state.mode !== "explorer" && state.movesLeft !== null && state.movesLeft <= 0) {
+      triggerGameOver();
+    }
   }
 
   function handleBeadPointerDown(e, rodIndex, beadIndex, beadsArea) {
@@ -781,11 +785,50 @@
     dom.challengeHint.textContent = "Calculate the ore yield on the relic, then click Engage Lock.";
   }
 
+  function hasExactColumnMatch() {
+    if (state.targetValue === null) return false;
+    for (let r = 0; r < ROD_COUNT; r++) {
+      if (getColumnValue(r) !== (state.targetColumns[r] || 0)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function triggerGameOver() {
+    state.locked = true;
+    stopSpeedTimer();
+    playTone("error");
+    addLog("Out of moves! Excavation halted.");
+    showFeedback("Out of moves — Game Over!", "error");
+
+    if (dom.gameOverModal) {
+      dom.goScoreValue.textContent = String(state.score);
+      dom.goChamberValue.textContent = `CH-${state.chamber}`;
+      dom.goBestValue.textContent = String(state.best);
+      dom.gameOverModal.classList.remove("hidden");
+    }
+  }
+
+  function hideGameOverModal() {
+    if (dom.gameOverModal) {
+      dom.gameOverModal.classList.add("hidden");
+    }
+  }
+
   function handleCorrectAnswer() {
     state.locked = true;
     state.streak += 1;
     let oreGain = 10 + Math.min(20, (state.streak - 1) * 2);
     let levelCompleted = false;
+    const exactBonus = hasExactColumnMatch() || state.streak >= 2;
+    let refundedMoves = 0;
+
+    if (exactBonus && state.movesLeft !== null) {
+      refundedMoves = 2;
+      state.movesLeft = Math.min((state.moveBudget || 20) + 5, state.movesLeft + refundedMoves);
+      updateMovesUI();
+    }
 
     if (state.mode === "target" || state.mode === "arithmetic") {
       state.levelProgress += 1;
@@ -806,18 +849,19 @@
     updateStatsUI();
     playTone("success");
 
+    const refundText = refundedMoves > 0 ? ` • +${refundedMoves} Moves Refunded!` : "";
     if (levelCompleted) {
       showFeedback(
-        `Level Complete! +${oreGain} Cobalt Ore (includes +25 Bonus)!`,
+        `Level Complete! +${oreGain} Cobalt Ore (+25 Bonus)${refundText}`,
         "success"
       );
-      addLog(`Level ${state.selectedLevel || 1} cleared! +25 Bonus Ore.`);
+      addLog(`Level ${state.selectedLevel || 1} cleared! +25 Bonus Ore${refundText}`);
     } else {
       showFeedback(
-        `Exact match! +${oreGain} Cobalt Ore (Resonance ×${state.streak})`,
+        `Exact match! +${oreGain} Ore (Resonance ×${state.streak})${refundText}`,
         "success"
       );
-      addLog(`Mined +${oreGain} Cobalt Ore (Streak ${state.streak}).`);
+      addLog(`Mined +${oreGain} Ore (Streak ${state.streak})${refundText}`);
     }
 
     setTimeout(() => {
@@ -865,6 +909,9 @@
         `${directionHint} (Current: ${current.toLocaleString("en-US")})`,
         "error"
       );
+      if (state.movesLeft !== null && state.movesLeft <= 0) {
+        triggerGameOver();
+      }
     }
   }
 
@@ -1076,8 +1123,26 @@
     });
 
     // In-Game Topbar & Controls
-    dom.openMenuBtn.addEventListener("click", () => showMenu(false));
-    dom.inGameRestartBtn.addEventListener("click", () => restartExpedition(false));
+    dom.openMenuBtn.addEventListener("click", () => {
+      hideGameOverModal();
+      showMenu(false);
+    });
+    dom.inGameRestartBtn.addEventListener("click", () => {
+      hideGameOverModal();
+      restartExpedition(false);
+    });
+    if (dom.retryLevelBtn) {
+      dom.retryLevelBtn.addEventListener("click", () => {
+        hideGameOverModal();
+        restartExpedition(false);
+      });
+    }
+    if (dom.gameOverMenuBtn) {
+      dom.gameOverMenuBtn.addEventListener("click", () => {
+        hideGameOverModal();
+        showMenu(false);
+      });
+    }
     dom.scaleCountingBtn.addEventListener("click", () => setScale("counting"));
     dom.scalePlaceBtn.addEventListener("click", () => setScale("place"));
     dom.soundToggleBtn.addEventListener("click", toggleSound);
