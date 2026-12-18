@@ -1004,6 +1004,25 @@ body {
 .victory-card {
   border-color: rgba(52, 211, 153, 0.65);
   box-shadow: 0 0 48px rgba(16, 185, 129, 0.3), 0 24px 60px rgba(0, 0, 0, 0.8);
+  animation: victoryPop 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.victory-card.final-victory {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow:
+    0 0 64px rgba(56, 189, 248, 0.45),
+    0 0 96px rgba(251, 191, 36, 0.3),
+    0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.victory-card.final-victory h2 {
+  color: #fde68a;
+  text-shadow: 0 0 18px rgba(251, 191, 36, 0.6);
+}
+
+@keyframes victoryPop {
+  0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 .victory-subtitle,

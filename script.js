@@ -76,17 +76,21 @@
         "Rune Vault: 8 place-value columns (×1 to ×10M). Solve difficult multi-digit equations within 16 moves as magnetic conditions shift!",
     },
     5: {
-      name: "Level 5 — Shaft Collapse",
-      mode: "speed",
-      scale: "counting",
-      minTarget: 5,
-      maxTarget: 100,
-      moveBudget: 32,
+      name: "Level 5 — Abyssal Core",
+      mode: "arithmetic",
+      scale: "place",
+      minTarget: 10000,
+      maxTarget: 999999,
+      moveBudget: 20,
       rodCount: 10,
       goal: 5,
       tremorsEnabled: true,
+      tremorIntervalMs: 8500,
+      magneticFlux: true,
+      advancedTremors: true,
+      requireExactColumns: true,
       instruction:
-        "Shaft Collapse: Rapidly match target numbers before the 60-second timer or your move budget runs out!",
+        "Abyssal Core (FINAL): Master all 10 columns! Solve 5–6 digit equations and balance every column within 20 moves. Advanced magnetic tremors strike fast!",
     },
     0: {
       name: "Sandbox — Free Survey",
@@ -110,6 +114,7 @@
     tremorIntervalMs: 14000,
     magneticFlux: false,
     magneticCondition: "normal", // "normal" | "surge" | "dampened"
+    advancedTremors: false,
     requireExactColumns: false,
     scale: "counting", // "counting" | "place"
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
@@ -222,7 +227,30 @@
     let width = 0;
     let height = 0;
     const motes = [];
+    const bursts = [];
     const MOTE_COUNT = 55;
+
+    window.__triggerCobaltFireworks = () => {
+      const colors = ["56, 189, 248", "96, 165, 250", "251, 191, 36", "52, 211, 153"];
+      for (let b = 0; b < 4; b++) {
+        const cx = width * (0.2 + Math.random() * 0.6);
+        const cy = height * (0.2 + Math.random() * 0.4);
+        const color = colors[b % colors.length];
+        for (let p = 0; p < 30; p++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 4.5;
+          bursts.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 2 + Math.random() * 2.5,
+            alpha: 1,
+            color,
+          });
+        }
+      }
+    };
 
     function resize() {
       width = canvas.width = window.innerWidth;
@@ -269,6 +297,24 @@
         ctx.fillStyle = `rgba(${m.hue}, ${pulseAlpha.toFixed(3)})`;
         ctx.shadowColor = `rgba(${m.hue}, 0.85)`;
         ctx.shadowBlur = 10;
+        ctx.fill();
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const p = bursts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.alpha -= 0.015;
+        if (p.alpha <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.color}, ${p.alpha.toFixed(3)})`;
+        ctx.shadowColor = `rgba(${p.color}, 0.9)`;
+        ctx.shadowBlur = 12;
         ctx.fill();
       }
 
@@ -862,6 +908,48 @@
   }
 
   function generateArithmeticChallenge() {
+    if (state.requireExactColumns && state.scale === "place") {
+      // Level 5 master multi-column 5- to 6-digit place-value puzzle
+      const cols = new Array(ROD_COUNT).fill(0);
+      const rods = new Array(ROD_COUNT).fill(0);
+      const activePlaces = [4, 5, 6, 7, 8, 9];
+      let ans = 0;
+      activePlaces.forEach((r) => {
+        const digit = r === 4 ? randInt(1, 6) : randInt(1, 9);
+        const power = ROD_COUNT - 1 - r;
+        rods[r] = digit;
+        cols[r] = digit * Math.pow(10, power);
+        ans += cols[r];
+      });
+
+      const isAdd = Math.random() >= 0.4;
+      if (isAdd) {
+        const a = randInt(12500, Math.floor(ans * 0.65));
+        const b = ans - a;
+        state.promptText = `${a.toLocaleString("en-US")} + ${b.toLocaleString("en-US")} = ?`;
+      } else {
+        const b = randInt(12500, 48000);
+        const a = ans + b;
+        state.promptText = `${a.toLocaleString("en-US")} − ${b.toLocaleString("en-US")} = ?`;
+      }
+
+      state.rods.fill(0);
+      for (let r = 0; r < ROD_COUNT; r++) state.rods[r] = rods[r];
+      const perturb = activePlaces.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      perturb.forEach((r) => {
+        const shift = state.rods[r] >= 5 ? -randInt(2, 4) : randInt(2, 4);
+        state.rods[r] = clampRodCount(state.rods[r] + shift);
+      });
+
+      state.targetValue = ans;
+      state.targetColumns = cols;
+      renderAbacus();
+      dom.challengePrompt.textContent = state.promptText;
+      dom.challengeHint.textContent =
+        "Solve the master equation AND balance all 10 columns, then click Engage Lock.";
+      return;
+    }
+
     if (state.requireExactColumns && state.scale === "counting") {
       // Build guaranteed-solvable multi-target column sums
       const cols = new Array(ROD_COUNT).fill(0);
@@ -961,11 +1049,25 @@
     if (!dom.victoryModal) return;
     stopTremorLoop();
     const cfg = LEVEL_CONFIG[state.selectedLevel] || LEVEL_CONFIG[1];
-    dom.victoryTitle.textContent = `${cfg.name} Complete!`;
-    dom.victorySubtitle.textContent =
-      state.selectedLevel === 1
-        ? "Great job! You mastered the two-column cobalt abacus and unlocked all beginner seals."
-        : "All ancient seals unlocked! Ready to descend deeper into the mine.";
+    const isFinal = state.selectedLevel === 5;
+    const card = dom.victoryModal.querySelector(".victory-card");
+    if (card) card.classList.toggle("final-victory", isFinal);
+
+    if (isFinal) {
+      dom.victoryTitle.textContent = "🏆 GRAND EXPEDITION COMPLETE!";
+      dom.victorySubtitle.textContent =
+        "You conquered the Abyssal Core and mastered the Ancient G1573 Cobalt Abacus!";
+      if (window.__triggerCobaltFireworks) {
+        window.__triggerCobaltFireworks();
+      }
+    } else {
+      dom.victoryTitle.textContent = `${cfg.name} Complete!`;
+      dom.victorySubtitle.textContent =
+        state.selectedLevel === 1
+          ? "Great job! You mastered the two-column cobalt abacus and unlocked all beginner seals."
+          : "All ancient seals unlocked! Ready to descend deeper into the mine.";
+    }
+
     dom.vicScoreValue.textContent = String(state.score);
     dom.vicMovesValue.textContent = state.movesLeft !== null ? String(state.movesLeft) : "∞";
     dom.vicBestValue.textContent = String(state.best);
@@ -1015,11 +1117,11 @@
       updateMovesUI();
     }
 
-    if (state.mode === "target" || state.mode === "arithmetic") {
+    if (state.mode === "target" || (state.mode === "arithmetic")) {
       state.levelProgress += 1;
       if (state.levelProgress >= state.levelGoal) {
         levelCompleted = true;
-        oreGain += 25;
+        oreGain += state.selectedLevel === 5 ? 100 : 25;
       }
       updateLevelProgressUI();
     }
@@ -1151,12 +1253,15 @@
     }
 
     const { start, end } = getVisibleRodBounds();
-    const shiftsCount =
+    let shiftsCount =
       state.magneticFlux && state.magneticCondition === "surge"
         ? 2
         : state.magneticFlux && state.magneticCondition === "dampened"
         ? 0
         : 1;
+    if (state.advancedTremors && shiftsCount > 0) {
+      shiftsCount += 1;
+    }
 
     if (shiftsCount === 0) {
       showFeedback("Dampened magnetic field absorbed the tremor!", "");
@@ -1403,6 +1508,7 @@
     state.tremorIntervalMs = cfg.tremorIntervalMs || 14000;
     state.magneticFlux = Boolean(cfg.magneticFlux);
     state.magneticCondition = "normal";
+    state.advancedTremors = Boolean(cfg.advancedTremors);
     state.requireExactColumns = Boolean(cfg.requireExactColumns);
     dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
     dom.levelCards.forEach((card) => {
