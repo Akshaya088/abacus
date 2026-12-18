@@ -1349,18 +1349,26 @@
     }
   }
 
-  function triggerGameOver() {
+  function triggerGameOver(reason = "Out of moves! You reached 0 remaining moves before unlocking all cobalt seals.") {
     state.locked = true;
     stopSpeedTimer();
     stopTremorLoop();
     playTone("gameover");
-    addLog("Out of moves! Excavation halted.");
-    showFeedback("Out of moves — Game Over!", "error");
+    addLog("Excavation halted — Game Over.");
+    showFeedback("Excavation Failed — Game Over!", "error");
 
     if (dom.gameOverModal) {
+      if (dom.gameOverReason) {
+        dom.gameOverReason.textContent = reason;
+      }
+      if (dom.goLevelValue) {
+        dom.goLevelValue.textContent =
+          state.selectedLevel >= 1 && state.selectedLevel <= 5 ? `LVL ${state.selectedLevel}` : "SANDBOX";
+      }
       dom.goScoreValue.textContent = String(state.score);
-      dom.goChamberValue.textContent = `CH-${state.chamber}`;
-      dom.goBestValue.textContent = String(state.best);
+      if (dom.goMovesValue) {
+        dom.goMovesValue.textContent = state.movesLeft !== null ? String(state.movesLeft) : "0";
+      }
       dom.gameOverModal.classList.remove("hidden");
     }
   }
