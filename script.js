@@ -196,17 +196,18 @@
     movesValue: document.getElementById("movesValue"),
     gameOverModal: document.getElementById("gameOverModal"),
     gameOverReason: document.getElementById("gameOverReason"),
+    goLevelValue: document.getElementById("goLevelValue"),
     goScoreValue: document.getElementById("goScoreValue"),
-    goChamberValue: document.getElementById("goChamberValue"),
-    goBestValue: document.getElementById("goBestValue"),
+    goMovesValue: document.getElementById("goMovesValue"),
     retryLevelBtn: document.getElementById("retryLevelBtn"),
     gameOverMenuBtn: document.getElementById("gameOverMenuBtn"),
     victoryModal: document.getElementById("victoryModal"),
     victoryTitle: document.getElementById("victoryTitle"),
     victorySubtitle: document.getElementById("victorySubtitle"),
+    vicUnlockBanner: document.getElementById("vicUnlockBanner"),
+    vicLevelValue: document.getElementById("vicLevelValue"),
     vicScoreValue: document.getElementById("vicScoreValue"),
     vicMovesValue: document.getElementById("vicMovesValue"),
-    vicBestValue: document.getElementById("vicBestValue"),
     nextLevelBtn: document.getElementById("nextLevelBtn"),
     victoryReplayBtn: document.getElementById("victoryReplayBtn"),
     victoryMenuBtn: document.getElementById("victoryMenuBtn"),
@@ -1322,9 +1323,22 @@
       }
     }
 
+    if (dom.vicLevelValue) {
+      dom.vicLevelValue.textContent =
+        state.selectedLevel >= 1 && state.selectedLevel <= 5 ? `LVL ${state.selectedLevel}` : "SANDBOX";
+    }
+    if (dom.vicUnlockBanner) {
+      if (state.selectedLevel >= 1 && state.selectedLevel < 5) {
+        const nextCfg = LEVEL_CONFIG[state.selectedLevel + 1];
+        dom.vicUnlockBanner.textContent = `🔓 Unlocked: ${nextCfg ? nextCfg.name : `Level ${state.selectedLevel + 1}`}!`;
+        dom.vicUnlockBanner.classList.remove("hidden");
+      } else {
+        dom.vicUnlockBanner.classList.add("hidden");
+      }
+    }
+
     dom.vicScoreValue.textContent = String(state.score);
     dom.vicMovesValue.textContent = state.movesLeft !== null ? String(state.movesLeft) : "∞";
-    dom.vicBestValue.textContent = String(state.best);
     dom.nextLevelBtn.classList.toggle("hidden", state.selectedLevel >= 5 || state.selectedLevel === 0);
     dom.victoryModal.classList.remove("hidden");
   }

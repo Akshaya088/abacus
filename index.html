@@ -428,26 +428,26 @@
       </div>
       <div class="modal-body">
         <p class="gameover-subtitle" id="gameOverReason">
-          Your move budget reached zero before unlocking the cobalt seal.
+          Out of moves! You reached 0 remaining moves before unlocking all cobalt seals.
         </p>
         <div class="gameover-stats">
           <div class="stat-box">
-            <span class="stat-label">Cobalt Ore</span>
+            <span class="stat-label">Level</span>
+            <span class="stat-num" id="goLevelValue">LVL 1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Final Score</span>
             <span class="stat-num" id="goScoreValue">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">Depth</span>
-            <span class="stat-num" id="goChamberValue">CH-1</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Best Delve</span>
-            <span class="stat-num" id="goBestValue">0</span>
+            <span class="stat-label">Moves Left</span>
+            <span class="stat-num" id="goMovesValue">0</span>
           </div>
         </div>
       </div>
       <div class="modal-footer gameover-actions">
-        <button type="button" class="btn btn-ghost" id="gameOverMenuBtn">Main Menu</button>
-        <button type="button" class="btn btn-primary" id="retryLevelBtn">↺ Retry Level</button>
+        <button type="button" class="btn btn-ghost" id="gameOverMenuBtn">☰ Main Menu</button>
+        <button type="button" class="btn btn-primary" id="retryLevelBtn">↺ Retry</button>
       </div>
     </div>
   </div>
@@ -462,25 +462,26 @@
         <p class="victory-subtitle" id="victorySubtitle">
           You balanced the cobalt abacus and unlocked all seals!
         </p>
+        <div class="unlock-banner hidden" id="vicUnlockBanner"></div>
         <div class="gameover-stats">
           <div class="stat-box">
-            <span class="stat-label">Cobalt Ore</span>
+            <span class="stat-label">Completed</span>
+            <span class="stat-num" id="vicLevelValue">LVL 1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Final Score</span>
             <span class="stat-num" id="vicScoreValue">0</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Moves Left</span>
             <span class="stat-num" id="vicMovesValue">0</span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">Best Delve</span>
-            <span class="stat-num" id="vicBestValue">0</span>
-          </div>
         </div>
       </div>
       <div class="modal-footer gameover-actions">
-        <button type="button" class="btn btn-ghost" id="victoryMenuBtn">Main Menu</button>
-        <button type="button" class="btn btn-secondary" id="victoryReplayBtn">↺ Replay</button>
-        <button type="button" class="btn btn-primary" id="nextLevelBtn">Next Level ▶</button>
+        <button type="button" class="btn btn-ghost" id="victoryMenuBtn">☰ Main Menu</button>
+        <button type="button" class="btn btn-secondary" id="victoryReplayBtn">↺ Retry</button>
+        <button type="button" class="btn btn-primary" id="nextLevelBtn">Continue ▶</button>
       </div>
     </div>
   </div>

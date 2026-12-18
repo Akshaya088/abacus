@@ -1150,7 +1150,19 @@ body {
 .gameover-subtitle {
   color: var(--text-secondary);
   font-size: 0.92rem;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.unlock-banner {
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(6, 78, 59, 0.52);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .tremor-badge {
