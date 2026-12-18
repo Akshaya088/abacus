@@ -1045,6 +1045,25 @@ body {
   line-height: 1.45;
 }
 
+.tremor-alert-banner {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(146, 64, 14, 0.5);
+  border: 1px solid rgba(251, 191, 36, 0.78);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 700;
+  animation: movePulse 0.65s ease-in-out infinite alternate;
+}
+
+.abacus-frame.tremor-warning {
+  box-shadow:
+    0 0 0 3px rgba(251, 191, 36, 0.65),
+    0 0 36px rgba(245, 158, 11, 0.35),
+    0 24px 54px rgba(0, 0, 0, 0.75);
+}
+
 .abacus-frame.tremor-shake {
   animation: tremorShake 0.38s ease-in-out;
 }

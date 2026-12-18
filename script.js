@@ -19,12 +19,83 @@
   ];
 
   const LEVEL_CONFIG = {
-    1: { name: "Level 1 — Surface Vein", mode: "target", scale: "counting", minTarget: 3, maxTarget: 16, moveBudget: 12, rodCount: 2, goal: 3, tremorsEnabled: false },
-    2: { name: "Level 2 — Crystal Cavern", mode: "target", scale: "counting", minTarget: 10, maxTarget: 100, moveBudget: 16, rodCount: 10, goal: 5, tremorsEnabled: true },
-    3: { name: "Level 3 — Smelting Forge", mode: "arithmetic", scale: "counting", minTarget: 5, maxTarget: 100, moveBudget: 18, rodCount: 10, goal: 5, tremorsEnabled: true },
-    4: { name: "Level 4 — Rune Vault", mode: "target", scale: "place", minTarget: 10, maxTarget: 9999, moveBudget: 22, rodCount: 10, goal: 5, tremorsEnabled: true },
-    5: { name: "Level 5 — Shaft Collapse", mode: "speed", scale: "counting", minTarget: 5, maxTarget: 100, moveBudget: 32, rodCount: 10, goal: 5, tremorsEnabled: true },
-    0: { name: "Sandbox — Free Survey", mode: "explorer", scale: "counting", minTarget: 1, maxTarget: 100, moveBudget: null, rodCount: 10, goal: 5, tremorsEnabled: false },
+    1: {
+      name: "Level 1 — Surface Vein",
+      mode: "target",
+      scale: "counting",
+      minTarget: 3,
+      maxTarget: 16,
+      moveBudget: 12,
+      rodCount: 2,
+      goal: 3,
+      tremorsEnabled: false,
+      instruction:
+        "How to Slide & Balance: Drag or click beads left to add to the active total, and slide them right to subtract. Balance both columns to match the target sum!",
+    },
+    2: {
+      name: "Level 2 — Crystal Cavern",
+      mode: "target",
+      scale: "counting",
+      minTarget: 18,
+      maxTarget: 48,
+      moveBudget: 10,
+      rodCount: 5,
+      goal: 4,
+      tremorsEnabled: true,
+      instruction:
+        "Crystal Cavern: Use 5 columns to hit targets (18–48) within a tight 10-move budget. Brace for Magnetic Ore Tremor warnings — tremors can shift a bead!",
+    },
+    3: {
+      name: "Level 3 — Smelting Forge",
+      mode: "arithmetic",
+      scale: "counting",
+      minTarget: 5,
+      maxTarget: 100,
+      moveBudget: 18,
+      rodCount: 10,
+      goal: 5,
+      tremorsEnabled: true,
+      instruction:
+        "Smelting Forge: Solve addition and subtraction equations on the 10-rod relic, then click Engage Lock.",
+    },
+    4: {
+      name: "Level 4 — Rune Vault",
+      mode: "target",
+      scale: "place",
+      minTarget: 10,
+      maxTarget: 9999,
+      moveBudget: 22,
+      rodCount: 10,
+      goal: 5,
+      tremorsEnabled: true,
+      instruction:
+        "Rune Vault: Each row represents a power of 10 (×1 up to ×1B). Forge the target number across place-value columns.",
+    },
+    5: {
+      name: "Level 5 — Shaft Collapse",
+      mode: "speed",
+      scale: "counting",
+      minTarget: 5,
+      maxTarget: 100,
+      moveBudget: 32,
+      rodCount: 10,
+      goal: 5,
+      tremorsEnabled: true,
+      instruction:
+        "Shaft Collapse: Rapidly match target numbers before the 60-second timer or your move budget runs out!",
+    },
+    0: {
+      name: "Sandbox — Free Survey",
+      mode: "explorer",
+      scale: "counting",
+      minTarget: 1,
+      maxTarget: 100,
+      moveBudget: null,
+      rodCount: 10,
+      goal: 5,
+      tremorsEnabled: false,
+      instruction: "",
+    },
   };
 
   // Application State
@@ -1087,9 +1158,13 @@
   }
 
   function updateLevelEnvironmentUI() {
+    const cfg = LEVEL_CONFIG[state.selectedLevel];
     if (dom.tutorialBanner) {
-      const showTutorial = state.selectedLevel === 1 && state.mode === "target";
-      dom.tutorialBanner.classList.toggle("hidden", !showTutorial);
+      const instruction = cfg && state.mode !== "explorer" ? cfg.instruction : "";
+      dom.tutorialBanner.classList.toggle("hidden", !instruction);
+      if (instruction) {
+        dom.tutorialBanner.textContent = instruction;
+      }
     }
     if (dom.tremorBadge) {
       dom.tremorBadge.textContent = state.tremorsEnabled ? "TREMORS: ACTIVE" : "TREMORS: OFF";
