@@ -49,14 +49,16 @@
       name: "Level 3 — Smelting Forge",
       mode: "arithmetic",
       scale: "counting",
-      minTarget: 5,
-      maxTarget: 100,
-      moveBudget: 18,
-      rodCount: 10,
-      goal: 5,
+      minTarget: 22,
+      maxTarget: 52,
+      moveBudget: 16,
+      rodCount: 6,
+      goal: 4,
       tremorsEnabled: true,
+      tremorIntervalMs: 11000,
+      requireExactColumns: true,
       instruction:
-        "Smelting Forge: Solve addition and subtraction equations on the 10-rod relic, then click Engage Lock.",
+        "Smelting Forge: Solve the equation AND balance all 6 columns to their exact target sums within 16 moves. Periodic magnetic tremors will strike!",
     },
     4: {
       name: "Level 4 — Rune Vault",
@@ -103,6 +105,8 @@
     rods: new Array(ROD_COUNT).fill(0),
     activeRodCount: ROD_COUNT,
     tremorsEnabled: false,
+    tremorIntervalMs: 14000,
+    requireExactColumns: false,
     scale: "counting", // "counting" | "place"
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
     selectedLevel: 1,
@@ -845,6 +849,49 @@
   }
 
   function generateArithmeticChallenge() {
+    if (state.requireExactColumns && state.scale === "counting") {
+      // Build guaranteed-solvable multi-target column sums
+      const cols = new Array(ROD_COUNT).fill(0);
+      let ans = 0;
+      for (let r = 0; r < state.activeRodCount; r++) {
+        const val = randInt(2, 9);
+        cols[r] = val;
+        ans += val;
+      }
+
+      const isAdd = Math.random() >= 0.4;
+      if (isAdd) {
+        const a = randInt(8, ans - 5);
+        const b = ans - a;
+        state.promptText = `${a} + ${b} = ?`;
+      } else {
+        const b = randInt(6, 28);
+        const a = ans + b;
+        state.promptText = `${a} − ${b} = ?`;
+      }
+
+      // Create complex starting arrangement differing on exactly 3 rods (3-move solution)
+      state.rods.fill(0);
+      for (let r = 0; r < state.activeRodCount; r++) {
+        state.rods[r] = cols[r];
+      }
+      const indices = Array.from({ length: state.activeRodCount }, (_, i) => i)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      indices.forEach((idx) => {
+        const shift = state.rods[idx] >= 5 ? -randInt(2, 4) : randInt(2, 4);
+        state.rods[idx] = clampRodCount(state.rods[idx] + shift);
+      });
+
+      state.targetValue = ans;
+      state.targetColumns = cols;
+      renderAbacus();
+      dom.challengePrompt.textContent = state.promptText;
+      dom.challengeHint.textContent =
+        "Balance every column to its yellow target sum AND match the equation total, then click Engage Lock.";
+      return;
+    }
+
     const isAdd = Math.random() >= 0.4;
     let a, b, ans;
 
@@ -1008,7 +1055,10 @@
     if (state.mode === "explorer") return;
 
     const current = getAbacusTotal();
-    if (current === state.targetValue) {
+    const totalMatches = current === state.targetValue;
+    const colsMatch = !state.requireExactColumns || hasExactColumnMatch();
+
+    if (totalMatches && colsMatch) {
       handleCorrectAnswer();
     } else {
       state.streak = 0;
@@ -1020,15 +1070,23 @@
         dom.abacusFrame.classList.add("tremor-shake");
         setTimeout(() => dom.abacusFrame.classList.remove("tremor-shake"), 400);
       }
-      const diff = Math.abs(state.targetValue - current).toLocaleString("en-US");
-      const directionHint =
-        current < state.targetValue
-          ? `Too low by ${diff} — slide more crystals left!`
-          : `Too high by ${diff} — return crystals right!`;
-      showFeedback(
-        `${directionHint} (Current: ${current.toLocaleString("en-US")})`,
-        "error"
-      );
+
+      if (totalMatches && !colsMatch) {
+        showFeedback(
+          `Total matches (${current}), but balance every column to its yellow target sum!`,
+          "error"
+        );
+      } else {
+        const diff = Math.abs(state.targetValue - current).toLocaleString("en-US");
+        const directionHint =
+          current < state.targetValue
+            ? `Too low by ${diff} — slide more crystals left!`
+            : `Too high by ${diff} — return crystals right!`;
+        showFeedback(
+          `${directionHint} (Current: ${current.toLocaleString("en-US")})`,
+          "error"
+        );
+      }
       if (state.movesLeft !== null && state.movesLeft <= 0) {
         triggerGameOver();
       }
@@ -1128,7 +1186,7 @@
 
     state.tremorIntervalId = setInterval(() => {
       scheduleTremorWarning();
-    }, 14000);
+    }, state.tremorIntervalMs || 14000);
   }
 
   // Shaft Collapse (60s) Timer
@@ -1286,6 +1344,8 @@
     state.activeRodCount = cfg.rodCount || ROD_COUNT;
     state.levelGoal = cfg.goal || 5;
     state.tremorsEnabled = Boolean(cfg.tremorsEnabled);
+    state.tremorIntervalMs = cfg.tremorIntervalMs || 14000;
+    state.requireExactColumns = Boolean(cfg.requireExactColumns);
     dom.menuSelectedInfo.textContent = `Selected: ${cfg.name}`;
     dom.levelCards.forEach((card) => {
       card.classList.toggle("active", Number(card.dataset.level) === levelId);
