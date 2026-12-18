@@ -296,7 +296,7 @@
         bead.dataset.rod = String(r);
         bead.dataset.bead = String(b);
         bead.setAttribute("aria-label", `Row ${r + 1}, Crystal ${b + 1}`);
-        bead.addEventListener("click", () => handleBeadClick(r, b));
+        bead.addEventListener("pointerdown", (e) => handleBeadPointerDown(e, r, b, beadsArea));
         bead.addEventListener("keydown", (e) => handleBeadKeydown(e, r));
         beadsArea.appendChild(bead);
       }
@@ -316,17 +316,23 @@
     }
   }
 
-  function handleBeadClick(rodIndex, beadIndex) {
-    if (state.locked) return;
-    if (state.mode === "speed" && !state.speedActive) return;
+  let activeDrag = null;
 
+  function getBeadStepPx() {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--bead-step");
+    return parseFloat(raw) || 35;
+  }
+
+  function applyRodChange(rodIndex, nextActive) {
+    const clamped = Math.max(0, Math.min(BEADS_PER_ROD, Math.round(nextActive)));
     const currentActive = state.rods[rodIndex];
-    const nextActive = beadIndex < currentActive ? beadIndex : beadIndex + 1;
-    const delta = Math.abs(nextActive - currentActive);
+    const delta = Math.abs(clamped - currentActive);
+    if (delta === 0) {
+      renderAbacus();
+      return;
+    }
 
-    if (delta === 0) return;
-
-    state.rods[rodIndex] = nextActive;
+    state.rods[rodIndex] = clamped;
     playBeadClack(delta);
     renderAbacus();
 
@@ -335,6 +341,111 @@
         handleCorrectAnswer();
       }
     }
+  }
+
+  function handleBeadPointerDown(e, rodIndex, beadIndex, beadsArea) {
+    if (state.locked) return;
+    if (state.mode === "speed" && !state.speedActive) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+
+    e.preventDefault();
+    const bead = e.currentTarget;
+    if (bead.setPointerCapture) {
+      try {
+        bead.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+
+    const activeCount = state.rods[rodIndex];
+    const wasActive = beadIndex < activeCount;
+    const beadStep = getBeadStepPx();
+    const areaWidth = beadsArea.getBoundingClientRect().width;
+    const slideSpan = Math.max(24, areaWidth - BEADS_PER_ROD * beadStep);
+
+    const allBeads = Array.from(beadsArea.querySelectorAll(".bead"));
+    const movingBeads = wasActive
+      ? allBeads.slice(beadIndex, activeCount)
+      : allBeads.slice(activeCount, beadIndex + 1);
+
+    activeDrag = {
+      rodIndex,
+      beadIndex,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      currentDx: 0,
+      isDragging: false,
+      wasActive,
+      slideSpan,
+      movingBeads,
+      beadEl: bead,
+    };
+
+    const onPointerMove = (moveEvent) => {
+      if (!activeDrag || moveEvent.pointerId !== activeDrag.pointerId) return;
+      const rawDx = moveEvent.clientX - activeDrag.startX;
+
+      if (!activeDrag.isDragging && Math.abs(rawDx) >= 5) {
+        activeDrag.isDragging = true;
+        activeDrag.movingBeads.forEach((b) => b.classList.add("dragging"));
+      }
+
+      if (!activeDrag.isDragging) return;
+
+      const minDx = activeDrag.wasActive ? 0 : -activeDrag.slideSpan;
+      const maxDx = activeDrag.wasActive ? activeDrag.slideSpan : 0;
+      const dx = Math.max(minDx, Math.min(maxDx, rawDx));
+      activeDrag.currentDx = dx;
+
+      activeDrag.movingBeads.forEach((bEl) => {
+        const idx = Number(bEl.dataset.bead);
+        if (activeDrag.wasActive) {
+          bEl.style.left = `calc(${idx} * var(--bead-step) + ${dx}px)`;
+        } else {
+          const fromRight = BEADS_PER_ROD - idx;
+          bEl.style.left = `calc(100% - ${fromRight} * var(--bead-step) + ${dx}px)`;
+        }
+      });
+    };
+
+    const finishDrag = (endEvent) => {
+      if (!activeDrag || endEvent.pointerId !== activeDrag.pointerId) return;
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+
+      if (activeDrag.beadEl.releasePointerCapture) {
+        try {
+          activeDrag.beadEl.releasePointerCapture(activeDrag.pointerId);
+        } catch (_) {}
+      }
+
+      activeDrag.movingBeads.forEach((b) => b.classList.remove("dragging"));
+
+      const drag = activeDrag;
+      activeDrag = null;
+
+      if (!drag.isDragging) {
+        const targetActive = drag.wasActive ? drag.beadIndex : drag.beadIndex + 1;
+        applyRodChange(drag.rodIndex, targetActive);
+        return;
+      }
+
+      const threshold = drag.slideSpan * 0.35;
+      const movedEnough = drag.wasActive
+        ? drag.currentDx >= threshold
+        : drag.currentDx <= -threshold;
+
+      if (movedEnough) {
+        const targetActive = drag.wasActive ? drag.beadIndex : drag.beadIndex + 1;
+        applyRodChange(drag.rodIndex, targetActive);
+      } else {
+        renderAbacus();
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
   }
 
   function handleBeadKeydown(e, rodIndex) {
