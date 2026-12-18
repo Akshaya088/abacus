@@ -323,8 +323,20 @@
     return parseFloat(raw) || 35;
   }
 
+  function clampRodCount(count) {
+    const num = Number.isFinite(count) ? Math.round(count) : 0;
+    return Math.max(0, Math.min(BEADS_PER_ROD, num));
+  }
+
+  function sanitizeAbacusState() {
+    for (let r = 0; r < ROD_COUNT; r++) {
+      state.rods[r] = clampRodCount(state.rods[r]);
+    }
+  }
+
   function applyRodChange(rodIndex, nextActive) {
-    const clamped = Math.max(0, Math.min(BEADS_PER_ROD, Math.round(nextActive)));
+    if (rodIndex < 0 || rodIndex >= ROD_COUNT) return;
+    const clamped = clampRodCount(nextActive);
     const currentActive = state.rods[rodIndex];
     const delta = Math.abs(clamped - currentActive);
     if (delta === 0) {
@@ -334,7 +346,7 @@
 
     state.rods[rodIndex] = clamped;
     playBeadClack(delta);
-    renderAbacus();
+    renderAbacus(rodIndex);
 
     if (state.mode === "target" || (state.mode === "speed" && state.speedActive)) {
       if (getAbacusTotal() === state.targetValue) {
@@ -450,20 +462,14 @@
 
   function handleBeadKeydown(e, rodIndex) {
     if (state.locked) return;
+    if (state.mode === "speed" && !state.speedActive) return;
+
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      if (state.rods[rodIndex] > 0) {
-        state.rods[rodIndex] -= 1;
-        playBeadClack(1);
-        renderAbacus();
-      }
+      applyRodChange(rodIndex, state.rods[rodIndex] - 1);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (state.rods[rodIndex] < BEADS_PER_ROD) {
-        state.rods[rodIndex] += 1;
-        playBeadClack(1);
-        renderAbacus();
-      }
+      applyRodChange(rodIndex, state.rods[rodIndex] + 1);
     }
   }
 
