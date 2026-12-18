@@ -274,6 +274,7 @@ body {
   line-height: 1;
 }
 
+.level-dot { color: #a78bfa; text-shadow: 0 0 8px #8b5cf6; }
 .crystal-dot { color: #38bdf8; text-shadow: 0 0 8px #38bdf8; }
 .ore-dot { color: #60a5fa; text-shadow: 0 0 8px #3b82f6; }
 .streak-dot { color: #fbbf24; }
@@ -583,6 +584,45 @@ body {
   font-size: 0.8rem;
   color: var(--cobalt-300);
 }
+
+.sum-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sum-box {
+  background: rgba(4, 10, 26, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.sum-box.target {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(120, 85, 43, 0.18);
+}
+
+.sum-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.sum-val {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sum-box.target .sum-val { color: #fde68a; }
 
 .frame-actions {
   display: grid;
@@ -1409,6 +1449,15 @@ body {
   }
 
   .app-shell { padding: 14px 12px 28px; }
+  .topbar { padding: 12px 14px; }
+  .resource-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    gap: 6px;
+  }
+  .resource-pill { padding: 6px 8px; gap: 6px; }
+  .res-val { font-size: 0.86rem; }
   .abacus-frame { padding: 14px 12px 16px; border-radius: 18px; }
   .crystal-cluster { width: 140px; opacity: 0.65; }
 

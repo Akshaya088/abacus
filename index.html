@@ -159,6 +159,13 @@
       <!-- Resource & Expedition Status Bar -->
       <div class="resource-bar" aria-label="Expedition Resources">
         <div class="resource-pill">
+          <span class="res-icon level-dot" aria-hidden="true">❖</span>
+          <div>
+            <span class="res-label">LEVEL</span>
+            <span class="res-val" id="hudLevelValue">LVL 1/5</span>
+          </div>
+        </div>
+        <div class="resource-pill">
           <span class="res-icon crystal-dot" aria-hidden="true">◆</span>
           <div>
             <span class="res-label">DEPTH</span>
@@ -231,6 +238,11 @@
         <button type="button" class="icon-btn" id="helpBtn" title="Expedition Codex">
           <span aria-hidden="true">?</span>
           <span class="btn-label">Codex</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="pauseBtn" title="Pause Expedition (P)">
+          <span aria-hidden="true">⏸</span>
+          <span class="btn-label">Pause</span>
         </button>
 
         <button type="button" class="icon-btn" id="inGameRestartBtn" title="Restart Expedition">
@@ -316,6 +328,16 @@
           <div class="readout-value" id="abacusValue">0</div>
           <div class="readout-breakdown" id="readoutBreakdown">
             0 tens + 0 ones
+          </div>
+          <div class="sum-compare-grid" id="sumCompareGrid">
+            <div class="sum-box target">
+              <span class="sum-label">TARGET SUM</span>
+              <span class="sum-val" id="hudTargetSum">—</span>
+            </div>
+            <div class="sum-box current">
+              <span class="sum-label">CURRENT SUM</span>
+              <span class="sum-val" id="hudCurrentSum">0</span>
+            </div>
           </div>
         </section>
 
@@ -454,6 +476,25 @@
         <button type="button" class="btn btn-ghost" id="victoryMenuBtn">Main Menu</button>
         <button type="button" class="btn btn-secondary" id="victoryReplayBtn">↺ Replay</button>
         <button type="button" class="btn btn-primary" id="nextLevelBtn">Next Level ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="modal-card pause-card">
+      <div class="modal-header">
+        <h2 id="pauseTitle">⏸ Expedition Paused</h2>
+      </div>
+      <div class="modal-body">
+        <p class="gameover-subtitle">
+          Timers and magnetic tremors are suspended while you plan your next move.
+        </p>
+      </div>
+      <div class="modal-footer gameover-actions">
+        <button type="button" class="btn btn-ghost" id="pauseMenuBtn">Main Menu</button>
+        <button type="button" class="btn btn-secondary" id="pauseRestartBtn">↺ Restart</button>
+        <button type="button" class="btn btn-primary" id="resumeBtn">▶ Resume</button>
       </div>
     </div>
   </div>

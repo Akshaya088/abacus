@@ -141,6 +141,7 @@
     tremorIntervalId: null,
     tremorWarnTimeoutId: null,
     tremorCountdownId: null,
+    isPaused: false,
     locked: false,
   };
 
@@ -206,6 +207,14 @@
     nextLevelBtn: document.getElementById("nextLevelBtn"),
     victoryReplayBtn: document.getElementById("victoryReplayBtn"),
     victoryMenuBtn: document.getElementById("victoryMenuBtn"),
+    pauseBtn: document.getElementById("pauseBtn"),
+    pauseModal: document.getElementById("pauseModal"),
+    resumeBtn: document.getElementById("resumeBtn"),
+    pauseRestartBtn: document.getElementById("pauseRestartBtn"),
+    pauseMenuBtn: document.getElementById("pauseMenuBtn"),
+    hudLevelValue: document.getElementById("hudLevelValue"),
+    hudTargetSum: document.getElementById("hudTargetSum"),
+    hudCurrentSum: document.getElementById("hudCurrentSum"),
     timerPill: document.getElementById("timerPill"),
     chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
@@ -875,7 +884,16 @@
 
   function updateReadout() {
     const total = getAbacusTotal();
-    dom.abacusValue.textContent = total.toLocaleString("en-US");
+    const formattedTotal = total.toLocaleString("en-US");
+    dom.abacusValue.textContent = formattedTotal;
+
+    if (dom.hudCurrentSum) {
+      dom.hudCurrentSum.textContent = formattedTotal;
+    }
+    if (dom.hudTargetSum) {
+      const hasTarget = state.mode !== "explorer" && state.targetValue !== null;
+      dom.hudTargetSum.textContent = hasTarget ? state.targetValue.toLocaleString("en-US") : "—";
+    }
 
     if (state.scale === "counting") {
       dom.scaleTag.textContent = `MAX ${state.activeRodCount * BEADS_PER_ROD}`;
@@ -1589,6 +1607,12 @@
 
   function updateLevelEnvironmentUI() {
     const cfg = LEVEL_CONFIG[state.selectedLevel];
+    if (dom.hudLevelValue) {
+      dom.hudLevelValue.textContent =
+        state.selectedLevel >= 1 && state.selectedLevel <= 5
+          ? `LVL ${state.selectedLevel}/5`
+          : "SANDBOX";
+    }
     if (dom.tutorialBanner) {
       const instruction = cfg && state.mode !== "explorer" ? cfg.instruction : "";
       dom.tutorialBanner.classList.toggle("hidden", !instruction);
@@ -1691,6 +1715,48 @@
     }
   }
 
+  function pauseGame() {
+    if (state.isPaused) return;
+    if (dom.mainMenuOverlay && !dom.mainMenuOverlay.classList.contains("hidden")) return;
+    state.isPaused = true;
+    state.locked = true;
+    stopTremorLoop();
+    if (state.speedTimerId) {
+      clearInterval(state.speedTimerId);
+      state.speedTimerId = null;
+    }
+    if (dom.pauseModal) {
+      dom.pauseModal.classList.remove("hidden");
+    }
+  }
+
+  function resumeGame() {
+    if (!state.isPaused) return;
+    state.isPaused = false;
+    state.locked = false;
+    if (dom.pauseModal) {
+      dom.pauseModal.classList.add("hidden");
+    }
+    startTremorLoop();
+    if (state.mode === "speed" && state.speedActive && state.speedTimeLeft > 0) {
+      state.speedTimerId = setInterval(() => {
+        state.speedTimeLeft -= 1;
+        dom.timerPill.textContent = `${state.speedTimeLeft}s`;
+        if (state.speedTimeLeft <= 10) {
+          dom.timerPill.classList.add("urgent");
+        }
+        if (state.speedTimeLeft <= 0) {
+          stopSpeedTimer();
+          playTone("success");
+          dom.challengePrompt.textContent = `Extracted: ${state.score} Ore`;
+          dom.challengeHint.textContent = "Click Restart 60s to launch another excavation.";
+          showFeedback(`Escaped the cavern with ${state.score} Cobalt Ore!`, "success");
+          addLog(`Shaft Collapse complete — extracted ${state.score} Ore.`);
+        }
+      }, 1000);
+    }
+  }
+
   function openHelpModal() {
     dom.helpModal.classList.remove("hidden");
   }
@@ -1730,6 +1796,26 @@
     });
 
     // In-Game Topbar & Controls
+    if (dom.pauseBtn) {
+      dom.pauseBtn.addEventListener("click", pauseGame);
+    }
+    if (dom.resumeBtn) {
+      dom.resumeBtn.addEventListener("click", resumeGame);
+    }
+    if (dom.pauseRestartBtn) {
+      dom.pauseRestartBtn.addEventListener("click", () => {
+        resumeGame();
+        restartExpedition(false);
+      });
+    }
+    if (dom.pauseMenuBtn) {
+      dom.pauseMenuBtn.addEventListener("click", () => {
+        state.isPaused = false;
+        state.locked = false;
+        if (dom.pauseModal) dom.pauseModal.classList.add("hidden");
+        showMenu(false);
+      });
+    }
     dom.openMenuBtn.addEventListener("click", () => {
       hideGameOverModal();
       showMenu(false);
@@ -1822,6 +1908,11 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !dom.helpModal.classList.contains("hidden")) {
         closeHelpModal();
+      } else if (e.key === "Escape" && state.isPaused) {
+        resumeGame();
+      } else if ((e.key === "p" || e.key === "P") && dom.mainMenuOverlay.classList.contains("hidden")) {
+        if (state.isPaused) resumeGame();
+        else pauseGame();
       }
     });
   }
