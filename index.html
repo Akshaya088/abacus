@@ -255,6 +255,15 @@
           <p class="challenge-hint" id="challengeHint">
             Slide glowing crystal beads left to attune the ancient lock. Each rod holds 5 Deep Cobalt + 5 Moonstone beads.
           </p>
+          <div class="level-progress-wrap hidden" id="levelProgressWrap">
+            <div class="level-progress-meta">
+              <span id="levelProgressLabel">Level Progress</span>
+              <span id="levelProgressText">0 / 5</span>
+            </div>
+            <div class="level-progress-track">
+              <div class="level-progress-fill" id="levelProgressFill" style="width: 0%"></div>
+            </div>
+          </div>
           <div class="challenge-actions hidden" id="challengeActions">
             <button type="button" class="btn btn-primary" id="checkAnswerBtn">Engage Lock</button>
             <button type="button" class="btn btn-ghost" id="skipChallengeBtn">Bypass</button>
@@ -305,7 +314,7 @@
           <div class="abacus-header-strip">
             <span class="strip-label">◈ ATTUNED (LEFT)</span>
             <span class="strip-model">ANCIENT RELIC G1573 • COBALT-100</span>
-            <span class="strip-label">DORMANT (RIGHT) ◈</span>
+            <span class="strip-label">VAL / TARGET ◈</span>
           </div>
 
           <div class="rods-container" id="rodsContainer" role="grid" aria-label="10 by 10 Ancient Cobalt Rods">

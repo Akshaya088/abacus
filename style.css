@@ -495,6 +495,34 @@ body {
   margin-top: 14px;
 }
 
+.level-progress-wrap {
+  margin-top: 12px;
+}
+
+.level-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cobalt-300);
+  margin-bottom: 5px;
+}
+
+.level-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(4, 10, 26, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  overflow: hidden;
+}
+
+.level-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .readout-value {
   font-family: var(--font-mono);
   font-size: 2.3rem;
@@ -672,7 +700,7 @@ body {
 
 .rod-row {
   display: grid;
-  grid-template-columns: 44px 1fr 60px;
+  grid-template-columns: 44px 1fr 112px;
   align-items: center;
   gap: 10px;
 }
@@ -686,24 +714,53 @@ body {
   user-select: none;
 }
 
-.rod-count {
+.rod-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.rod-count,
+.rod-target {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  border-radius: 8px;
+  padding: 4px 4px;
+  text-align: center;
+  user-select: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+}
+
+.rod-count {
   color: #ffffff;
   background: rgba(4, 10, 26, 0.85);
   border: 1px solid rgba(56, 189, 248, 0.3);
-  border-radius: 8px;
-  padding: 4px 6px;
-  text-align: center;
-  user-select: none;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .rod-count.updated {
   border-color: #38bdf8;
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
   transform: scale(1.06);
+}
+
+.rod-count.match {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(6, 78, 59, 0.55);
+  color: #a7f3d0;
+}
+
+.rod-target {
+  color: #fde68a;
+  background: rgba(120, 85, 43, 0.24);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.rod-target.inactive {
+  color: var(--text-secondary);
+  background: rgba(4, 10, 26, 0.45);
+  border-color: rgba(148, 163, 184, 0.16);
+  opacity: 0.65;
 }
 
 .rod-track {
@@ -1075,12 +1132,13 @@ body {
   .crystal-cluster { width: 140px; opacity: 0.65; }
 
   .rod-row {
-    grid-template-columns: 32px 1fr 46px;
+    grid-template-columns: 32px 1fr 82px;
     gap: 6px;
   }
 
   .rod-track { height: 36px; padding: 0 4px; }
   .rod-label { font-size: 0.65rem; }
-  .rod-count { font-size: 0.72rem; padding: 3px 4px; }
+  .rod-count,
+  .rod-target { font-size: 0.68rem; padding: 3px 2px; }
   .btn-label { display: none; }
 }

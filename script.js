@@ -34,12 +34,15 @@
     mode: "explorer", // "explorer" | "target" | "arithmetic" | "speed"
     selectedLevel: 1,
     levelMaxTarget: null,
+    levelProgress: 0,
+    levelGoal: 5,
     soundEnabled: true,
     score: 0,
     streak: 0,
     chamber: 1,
     best: Number(localStorage.getItem(BEST_SCORE_KEY) || 0),
     targetValue: null,
+    targetColumns: new Array(ROD_COUNT).fill(0),
     promptText: "",
     speedTimeLeft: 60,
     speedTimerId: null,
@@ -83,6 +86,10 @@
     challengeActions: document.getElementById("challengeActions"),
     checkAnswerBtn: document.getElementById("checkAnswerBtn"),
     skipChallengeBtn: document.getElementById("skipChallengeBtn"),
+    levelProgressWrap: document.getElementById("levelProgressWrap"),
+    levelProgressLabel: document.getElementById("levelProgressLabel"),
+    levelProgressText: document.getElementById("levelProgressText"),
+    levelProgressFill: document.getElementById("levelProgressFill"),
     timerPill: document.getElementById("timerPill"),
     chamberValue: document.getElementById("chamberValue"),
     scoreValue: document.getElementById("scoreValue"),
@@ -304,14 +311,25 @@
       track.appendChild(bar);
       track.appendChild(beadsArea);
 
+      const metrics = document.createElement("div");
+      metrics.className = "rod-metrics";
+
       const countBadge = document.createElement("span");
       countBadge.className = "rod-count";
       countBadge.id = `rodCount-${r}`;
       countBadge.textContent = "0";
 
+      const targetBadge = document.createElement("span");
+      targetBadge.className = "rod-target inactive";
+      targetBadge.id = `rodTarget-${r}`;
+      targetBadge.textContent = "—";
+
+      metrics.appendChild(countBadge);
+      metrics.appendChild(targetBadge);
+
       row.appendChild(label);
       row.appendChild(track);
-      row.appendChild(countBadge);
+      row.appendChild(metrics);
       dom.rodsContainer.appendChild(row);
     }
   }
@@ -497,18 +515,72 @@
     return total;
   }
 
+  function computeTargetColumns(targetVal) {
+    const cols = new Array(ROD_COUNT).fill(0);
+    if (targetVal === null || targetVal === undefined || state.mode === "explorer") {
+      return cols;
+    }
+
+    if (state.scale === "counting") {
+      let rem = Math.max(0, Math.min(100, targetVal));
+      for (let r = 0; r < ROD_COUNT; r++) {
+        const take = Math.min(BEADS_PER_ROD, rem);
+        cols[r] = take;
+        rem -= take;
+      }
+    } else {
+      let rem = Math.max(0, Math.floor(targetVal));
+      for (let r = ROD_COUNT - 1; r >= 0; r--) {
+        const digit = rem % 10;
+        const power = ROD_COUNT - 1 - r;
+        cols[r] = digit * Math.pow(10, power);
+        rem = Math.floor(rem / 10);
+      }
+    }
+    return cols;
+  }
+
+  function updateLevelProgressUI() {
+    if (!dom.levelProgressWrap) return;
+    const showProgress = state.mode === "target" || state.mode === "arithmetic";
+    dom.levelProgressWrap.classList.toggle("hidden", !showProgress);
+    if (!showProgress) return;
+
+    const pct = Math.min(100, Math.round((state.levelProgress / state.levelGoal) * 100));
+    dom.levelProgressLabel.textContent = `Level ${state.selectedLevel || 1} Progress`;
+    dom.levelProgressText.textContent = `${state.levelProgress} / ${state.levelGoal} Seals`;
+    dom.levelProgressFill.style.width = `${pct}%`;
+  }
+
   function renderAbacus(updatedRod = -1) {
     sanitizeAbacusState();
+    const hasTarget = state.mode !== "explorer" && state.targetValue !== null;
 
     for (let r = 0; r < ROD_COUNT; r++) {
       const activeCount = state.rods[r];
       const colValue = getColumnValue(r);
+      const targetCol = state.targetColumns[r] || 0;
       const labelEl = document.getElementById(`rodLabel-${r}`);
       const countEl = document.getElementById(`rodCount-${r}`);
+      const targetEl = document.getElementById(`rodTarget-${r}`);
 
       labelEl.textContent = state.scale === "counting" ? `R${r + 1}` : `×${PLACE_LABELS[r]}`;
       countEl.textContent = formatColumnValue(colValue);
       countEl.title = `Column ${r + 1} value: ${colValue.toLocaleString("en-US")}`;
+
+      if (targetEl) {
+        if (hasTarget) {
+          targetEl.textContent = formatColumnValue(targetCol);
+          targetEl.title = `Column ${r + 1} target: ${targetCol.toLocaleString("en-US")}`;
+          targetEl.classList.remove("inactive");
+          countEl.classList.toggle("match", colValue === targetCol && targetCol > 0);
+        } else {
+          targetEl.textContent = "—";
+          targetEl.title = "Free Survey mode";
+          targetEl.classList.add("inactive");
+          countEl.classList.remove("match");
+        }
+      }
 
       if (r === updatedRod) {
         countEl.classList.remove("updated");
@@ -610,11 +682,14 @@
       state.promptText = `Forge ${next.toLocaleString("en-US")}`;
     }
 
+    state.targetColumns = computeTargetColumns(state.targetValue);
+    renderAbacus();
+
     dom.challengePrompt.textContent = state.promptText;
     dom.challengeHint.textContent =
       state.mode === "speed"
         ? "Stabilize the shaft! Match targets before the cavern collapses."
-        : "Slide cobalt crystals left to unlock the ancient seal.";
+        : "Match the total (and column targets) to unlock the ancient seal.";
   }
 
   function generateArithmeticChallenge() {
@@ -648,6 +723,8 @@
     }
 
     state.targetValue = ans;
+    state.targetColumns = computeTargetColumns(ans);
+    renderAbacus();
     dom.challengePrompt.textContent = state.promptText;
     dom.challengeHint.textContent = "Calculate the ore yield on the relic, then click Engage Lock.";
   }
@@ -655,7 +732,18 @@
   function handleCorrectAnswer() {
     state.locked = true;
     state.streak += 1;
-    const oreGain = 10 + Math.min(20, (state.streak - 1) * 2);
+    let oreGain = 10 + Math.min(20, (state.streak - 1) * 2);
+    let levelCompleted = false;
+
+    if (state.mode === "target" || state.mode === "arithmetic") {
+      state.levelProgress += 1;
+      if (state.levelProgress >= state.levelGoal) {
+        levelCompleted = true;
+        oreGain += 25;
+      }
+      updateLevelProgressUI();
+    }
+
     state.score += oreGain;
 
     if (state.score > state.best) {
@@ -665,11 +753,33 @@
 
     updateStatsUI();
     playTone("success");
-    showFeedback(`Seal unlocked! +${oreGain} Cobalt Ore (Resonance ×${state.streak})`, "success");
-    addLog(`Mined +${oreGain} Cobalt Ore (Streak ${state.streak}).`);
+
+    if (levelCompleted) {
+      showFeedback(
+        `Level Complete! +${oreGain} Cobalt Ore (includes +25 Bonus)!`,
+        "success"
+      );
+      addLog(`Level ${state.selectedLevel || 1} cleared! +25 Bonus Ore.`);
+    } else {
+      showFeedback(
+        `Exact match! +${oreGain} Cobalt Ore (Resonance ×${state.streak})`,
+        "success"
+      );
+      addLog(`Mined +${oreGain} Cobalt Ore (Streak ${state.streak}).`);
+    }
 
     setTimeout(() => {
       state.locked = false;
+      if (levelCompleted) {
+        state.levelProgress = 0;
+        const nextLevel = state.selectedLevel >= 1 && state.selectedLevel < 5 ? state.selectedLevel + 1 : state.selectedLevel;
+        if (nextLevel !== state.selectedLevel) {
+          launchLevel(nextLevel);
+          return;
+        }
+        updateLevelProgressUI();
+      }
+
       if (state.mode === "target") {
         resetBeads(true);
         generateTargetChallenge();
@@ -680,7 +790,7 @@
         resetBeads(true);
         generateTargetChallenge();
       }
-    }, 520);
+    }, 620);
   }
 
   function checkCurrentAnswer() {
@@ -694,8 +804,13 @@
       state.streak = 0;
       updateStatsUI();
       playTone("error");
+      const diff = Math.abs(state.targetValue - current).toLocaleString("en-US");
+      const directionHint =
+        current < state.targetValue
+          ? `Too low by ${diff} — slide more crystals left!`
+          : `Too high by ${diff} — return crystals right!`;
       showFeedback(
-        `Seal rejected (${current.toLocaleString("en-US")}). Realign crystals!`,
+        `${directionHint} (Current: ${current.toLocaleString("en-US")})`,
         "error"
       );
     }
@@ -760,6 +875,9 @@
     showFeedback("", "");
 
     if (newMode === "explorer") {
+      state.targetValue = null;
+      state.targetColumns = new Array(ROD_COUNT).fill(0);
+      renderAbacus();
       dom.challengeEyebrow.textContent = "FREE SURVEY";
       dom.challengePrompt.textContent = "Inspect the Relic";
       dom.challengeHint.textContent =
@@ -782,6 +900,7 @@
       dom.challengeActions.classList.remove("hidden");
       startSpeedRound();
     }
+    updateLevelProgressUI();
   }
 
   function setScale(newScale) {
@@ -850,9 +969,11 @@
     state.score = 0;
     state.streak = 0;
     state.chamber = 1;
+    state.levelProgress = 0;
     state.locked = false;
     resetBeads(true);
     updateStatsUI();
+    updateLevelProgressUI();
 
     if (dom.expeditionLog) {
       dom.expeditionLog.innerHTML = "";
